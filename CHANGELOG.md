@@ -16,6 +16,8 @@ The format is inspired by Keep a Changelog.
 
 ### Changed
 
+- Redesigned the dashboard and collection pages to match the learning-page layout,
+  with clearer review shortcuts, collection navigation, and readable saved verses.
 - Replaced the search-first homepage with an interactive continuation example,
   editorial weekly practice, and featured similar pairs.
 - Restyled Search, Surah, and Juz browsing pages to share the homepage layout,

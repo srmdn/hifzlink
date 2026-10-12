@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="{{asset "components.css"}}" />
   <link rel="stylesheet" href="{{asset "admin.css"}}" />
   <link rel="stylesheet" href="{{asset "pages.css"}}" />
-  {{if .LearningUI}}<link rel="stylesheet" href="{{asset "home.css"}}" /><link rel="stylesheet" href="{{asset "practice.css"}}" />{{if eq .LearningSection "surah"}}<link rel="stylesheet" href="{{asset "surah-detail.css"}}" />{{end}}<link rel="stylesheet" href="{{asset "catalog.css"}}" />{{if eq .LearningSection "compare"}}<link rel="stylesheet" href="{{asset "compare.css"}}" />{{end}}{{if eq .LearningSection "ayah"}}<link rel="stylesheet" href="{{asset "ayah.css"}}" />{{end}}{{if eq .LearningSection "legal"}}<link rel="stylesheet" href="{{asset "legal.css"}}" />{{end}}{{end}}
+  {{if .LearningUI}}<link rel="stylesheet" href="{{asset "home.css"}}" /><link rel="stylesheet" href="{{asset "practice.css"}}" />{{if eq .LearningSection "surah"}}<link rel="stylesheet" href="{{asset "surah-detail.css"}}" />{{end}}<link rel="stylesheet" href="{{asset "catalog.css"}}" />{{if eq .LearningSection "compare"}}<link rel="stylesheet" href="{{asset "compare.css"}}" />{{end}}{{if eq .LearningSection "ayah"}}<link rel="stylesheet" href="{{asset "ayah.css"}}" />{{end}}{{if eq .LearningSection "legal"}}<link rel="stylesheet" href="{{asset "legal.css"}}" />{{end}}{{if .AccountUI}}<link rel="stylesheet" href="{{asset "account.css"}}" />{{end}}{{end}}
   {{if .UmamiID}}<script defer src="https://analytics.srmdn.com/script.js" data-website-id="{{.UmamiID}}"></script>{{end}}
   {{if .JSONLD}}<script type="application/ld+json">{{.JSONLD}}</script>{{end}}
 </head>

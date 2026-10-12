@@ -1,52 +1,62 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{.Lang}}">
 {{template "head" .}}
-<body>
+<body class="learning-page account-page">
 {{template "topbar" .}}
 
-  <main class="container">
-    <p class="back"><a href="{{.HomeURL}}">← Back</a></p>
-    <h1>Collections</h1>
-    <p class="meta">Create personal groups for your murojaah flow. Save ayahs and compare pairs into each collection.</p>
+<main class="home-main account-main account-library">
+  <p class="account-back"><a href="{{.DashboardURL}}">← Dashboard</a></p>
+  <header class="account-heading">
+    <p class="home-eyebrow">YOUR STUDY LIBRARY</p>
+    <h1>Collections.</h1>
+    <p class="home-lead">Keep the verses and pairs you revisit in one place. Group them by juz, surah, or the words you tend to mix up.</p>
+  </header>
 
-    <section class="card">
-      <h2>New Collection</h2>
-      {{if .CollectionError}}<p class="error-msg admin-error" role="alert">{{.CollectionError}}</p>{{end}}
-      {{if .StatusNotice}}<p class="admin-success" role="status">{{.StatusNotice}}</p>{{end}}
-      <form action="/collections" method="post" class="collection-form">
-        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
-        <input type="hidden" name="lang" value="{{.Lang}}" />
-        <label for="collection-name">Name</label>
-        <input id="collection-name" name="name" value="{{.FormName}}" required autocomplete="off" placeholder="Weekly review" />
+  {{if .StatusNotice}}<p class="account-notice" role="status">{{.StatusNotice}}</p>{{end}}
+  {{if .CollectionError}}<p class="account-error" role="alert">{{.CollectionError}}</p>{{end}}
 
-        <label for="collection-description">Description (optional)</label>
-        <input id="collection-description" name="description" value="{{.FormDescription}}" autocomplete="off" placeholder="Pairs I often confuse in Juz 28" />
-
-        <button type="submit" class="btn">Create</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <h2>Your Collections</h2>
+  <div class="account-columns account-library-columns">
+    <section class="account-section" aria-labelledby="your-collections-title">
+      <div class="account-section-heading">
+        <div><p class="home-eyebrow">SAVED BY YOU</p><h2 id="your-collections-title">Your collections</h2></div>
+        <span class="account-secondary">{{len .Collections}} total</span>
+      </div>
       {{if .Collections}}
-      <ul class="simple-list">
+      <ul class="account-collection-list">
         {{range .Collections}}
         <li>
-          <a href="/collections/{{.ID}}?lang={{$.Lang}}">{{.Name}}</a>
-          <p class="meta">Created: {{.CreatedAt}} · Items: {{.ItemCount}}</p>
-          {{if .Description}}<p class="meta note">{{.Description}}</p>{{end}}
+          <a class="account-collection" href="/collections/{{.ID}}?lang={{$.Lang}}">
+            <span><strong>{{.Name}}</strong>{{if .Description}}<span class="account-secondary">{{.Description}}</span>{{end}}<span class="account-collection-date">Created {{.CreatedAt}}</span></span>
+            <span class="account-collection-meta">{{.ItemCount}} {{if eq .ItemCount 1}}item{{else}}items{{end}} <span aria-hidden="true">↗</span></span>
+          </a>
         </li>
         {{end}}
       </ul>
       {{else}}
-      <div class="empty-state">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-        <p class="meta">No collections yet. Create your first one above.</p>
+      <div class="account-empty">
+        <p>Your library is ready for its first collection.</p>
+        <span>Start with a section you are memorizing or a pair you often confuse.</span>
       </div>
       {{end}}
     </section>
-  </main>
 
-{{template "footer" .}}
+    <section class="account-section account-create" aria-labelledby="new-collection-title">
+      <p class="home-eyebrow">START A NEW THREAD</p>
+      <h2 id="new-collection-title">Create a collection.</h2>
+      <p class="home-muted">Give this group a name you’ll recognize when it’s time to review.</p>
+      <form action="/collections" method="post" class="collection-form account-form">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+        <input type="hidden" name="lang" value="{{.Lang}}" />
+        <label for="collection-name">Name</label>
+        <input id="collection-name" name="name" value="{{.FormName}}" required autocomplete="off" placeholder="For example, Juz 30 review" />
+        <label for="collection-description">Note <span>(optional)</span></label>
+        <input id="collection-description" name="description" value="{{.FormDescription}}" autocomplete="off" placeholder="What do you want to remember?" />
+        <button type="submit" class="home-button">Create collection <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+  </div>
+</main>
+
+{{template "learning-footer" .}}
 </body>
 </html>

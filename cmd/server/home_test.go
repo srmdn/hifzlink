@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/srmdn/hifzlink/internal/db"
 	"github.com/srmdn/hifzlink/internal/search"
 	webassets "github.com/srmdn/hifzlink/web"
 )
@@ -197,5 +199,73 @@ func TestLegalPagesUseSharedLearningNavigationAndFooter(t *testing.T) {
 				t.Error("legal page retained the legacy footer or navigation")
 			}
 		})
+	}
+}
+
+func TestDashboardRendersSharedAccountLayout(t *testing.T) {
+	s := newLearningTestServer(t)
+	req := httptest.NewRequest(http.MethodGet, "/dashboard?lang=en", nil)
+	addTestSession(t, s, req)
+	w := httptest.NewRecorder()
+	s.handleDashboardPage(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", w.Code, w.Body.String())
+	}
+	body := w.Body.String()
+	for _, want := range []string{
+		`class="learning-page account-page"`,
+		`href="/practice?lang=en"`,
+		"Welcome back, Test User.",
+		"Start with one small review.",
+		"You haven’t made a collection yet.",
+		"Create collection",
+		"Try a sample pair",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("dashboard missing %q", want)
+		}
+	}
+}
+
+func TestCollectionDetailKeepsFullArabicAndTranslation(t *testing.T) {
+	s := newLearningTestServer(t)
+	request := httptest.NewRequest(http.MethodGet, "/collections/1?lang=en", nil)
+	userID := addTestSession(t, s, request)
+	collectionID, err := s.db.CreateCollection("Juz 28 review", "Pairs I revisit", userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.db.AddCollectionItem(db.CollectionItem{
+		Collection: collectionID,
+		ItemType:   "relation",
+		Ayah1Surah: 60,
+		Ayah1Ayah:  8,
+		Ayah2Surah: 60,
+		Ayah2Ayah:  9,
+		Note:       "Notice the wording",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request = httptest.NewRequest(http.MethodGet, "/collections/"+strconv.FormatInt(collectionID, 10)+"?lang=en", nil)
+	request.AddCookie(&http.Cookie{Name: cookieSession, Value: "test-session-id"})
+	w := httptest.NewRecorder()
+	s.handleCollectionDetailPage(w, request)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", w.Code, w.Body.String())
+	}
+	body := w.Body.String()
+	for _, want := range []string{
+		`class="learning-page account-page"`,
+		"Juz 28 review.",
+		"Notice the wording",
+		"Allah does not forbid you",
+		"Allah only forbids you",
+		"dir=\"rtl\" lang=\"ar\"",
+		"Remove this saved item?",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("collection detail missing %q", want)
+		}
 	}
 }

@@ -42,10 +42,15 @@ func (s *server) continuation(surah int, lang string) *continuationView {
 func (s *server) learningData(r *http.Request, data map[string]any) map[string]any {
 	data = s.withCommonViewData(r, data)
 	data["LearningUI"] = true
+	if strings.HasPrefix(r.URL.Path, "/dashboard") || strings.HasPrefix(r.URL.Path, "/collections") {
+		data["AccountUI"] = true
+	}
 	data["LearningSection"] = ""
 	switch {
 	case strings.HasPrefix(r.URL.Path, "/practice"):
 		data["LearningSection"] = "practice"
+	case strings.HasPrefix(r.URL.Path, "/dashboard"), strings.HasPrefix(r.URL.Path, "/collections"):
+		data["LearningSection"] = "account"
 	case strings.HasPrefix(r.URL.Path, "/surah"):
 		data["LearningSection"] = "surah"
 	case strings.HasPrefix(r.URL.Path, "/ayah/"):

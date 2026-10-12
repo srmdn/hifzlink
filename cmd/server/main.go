@@ -806,7 +806,7 @@ func (s *server) handleDashboardPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.render(w, "dashboard.html", s.withCommonViewData(r, map[string]any{
+	s.render(w, "dashboard.html", s.learningData(r, map[string]any{
 		"Title":             "Dashboard",
 		"NoIndex":           true,
 		"RecentCollections": toCollectionViews(collections),
@@ -835,7 +835,7 @@ func (s *server) handleCollectionsPage(w http.ResponseWriter, r *http.Request) {
 			internalError(w, r, err)
 			return
 		}
-		s.render(w, "collections.html", s.withCommonViewData(r, map[string]any{
+		s.render(w, "collections.html", s.learningData(r, map[string]any{
 			"Title":        "Collections",
 			"NoIndex":      true,
 			"Collections":  toCollectionViews(collections),
@@ -857,7 +857,7 @@ func (s *server) handleCollectionsPage(w http.ResponseWriter, r *http.Request) {
 		lang := sanitizeLang(r.FormValue("lang"))
 		if name == "" {
 			collections, _ := s.db.Collections(sess.UserID)
-			s.render(w, "collections.html", s.withCommonViewData(r, map[string]any{
+			s.render(w, "collections.html", s.learningData(r, map[string]any{
 				"Title":           "Collections",
 				"NoIndex":         true,
 				"Collections":     toCollectionViews(collections),
@@ -872,7 +872,7 @@ func (s *server) handleCollectionsPage(w http.ResponseWriter, r *http.Request) {
 		_, err := s.db.CreateCollection(name, description, sess.UserID)
 		if err != nil {
 			collections, _ := s.db.Collections(sess.UserID)
-			s.render(w, "collections.html", s.withCommonViewData(r, map[string]any{
+			s.render(w, "collections.html", s.learningData(r, map[string]any{
 				"Title":           "Collections",
 				"NoIndex":         true,
 				"Collections":     toCollectionViews(collections),
@@ -996,7 +996,7 @@ func (s *server) handleCollectionDetailPage(w http.ResponseWriter, r *http.Reque
 		})
 	}
 
-	s.render(w, "collection-detail.html", s.withCommonViewData(r, map[string]any{
+	s.render(w, "collection-detail.html", s.learningData(r, map[string]any{
 		"Title":        collection.Name,
 		"NoIndex":      true,
 		"Collection":   toCollectionView(collection),

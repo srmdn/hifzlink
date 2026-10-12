@@ -1,79 +1,87 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{.Lang}}">
 {{template "head" .}}
-<body>
+<body class="learning-page account-page">
 {{template "topbar" .}}
 
-  <main class="container">
-    <p class="back"><a href="/collections?lang={{.Lang}}">← Back</a></p>
-    <h1>{{.Collection.Name}}</h1>
-    {{if .Collection.Description}}<p class="lead">{{.Collection.Description}}</p>{{end}}
-    <p class="meta">Created: {{.Collection.CreatedAt}}</p>
-    {{if .StatusNotice}}<p class="admin-success" role="status">{{.StatusNotice}}</p>{{end}}
+<main class="home-main account-main account-library">
+  <p class="account-back"><a href="{{.CollectionsURL}}">← Collections</a></p>
+  <header class="account-heading account-collection-heading">
+    <p class="home-eyebrow">YOUR STUDY LIBRARY · {{len .Items}} {{if eq (len .Items) 1}}ITEM{{else}}ITEMS{{end}}</p>
+    <h1>{{.Collection.Name}}.</h1>
+    {{if .Collection.Description}}<p class="home-lead">{{.Collection.Description}}</p>{{end}}
+    <p class="account-secondary">Created {{.Collection.CreatedAt}}</p>
+  </header>
 
-    <section class="card">
-      <h2>Saved Items</h2>
-      {{if .Items}}
-      <ul class="admin-relations-list">
-        {{range .Items}}
-        <li class="admin-relation-item">
-          <div class="line-head">
-            {{if eq .ItemType "ayah"}}
-            <a href="/ayah/{{.Surah1}}/{{.Ayah1}}?lang={{$.Lang}}">{{.Ref1}} ({{.Surah1Name}})</a>
-            {{else}}
-            <span class="pair-refs">{{.Ref1}} <span class="meta">↔</span> {{.Ref2}}</span>
-            <a class="btn-sm" href="{{.CompareURL}}">Compare</a>
-            {{end}}
-            <button
-              class="btn-danger js-open-remove"
-              type="button"
-              data-item-id="{{.ID}}"
-              data-item-label="{{.ItemTypeLabel}} {{.Ref1}}{{if .Ref2}} ↔ {{.Ref2}}{{end}}"
-            >Remove</button>
-          </div>
-          <p class="meta">{{.ItemTypeLabel}} · Saved: {{.CreatedAt}}</p>
+  {{if .StatusNotice}}<p class="account-notice" role="status">{{.StatusNotice}}</p>{{end}}
 
-          <p class="arabic arabic-small" lang="ar">{{.Arabic1}}</p>
-          {{if .Translation1}}<p class="translation">{{.Translation1}}</p>{{end}}
-
-          {{if eq .ItemType "relation"}}
-          <p class="meta">{{.Surah1Name}} ↔ {{.Surah2Name}}</p>
-          <p class="arabic arabic-small" lang="ar">{{.Arabic2}}</p>
-          {{if .Translation2}}<p class="translation">{{.Translation2}}</p>{{end}}
-          {{end}}
-
-          {{if .Note}}<p class="meta note">{{.Note}}</p>{{end}}
-        </li>
-        {{end}}
-      </ul>
-      {{else}}
-      <p class="meta">No items in this collection yet.</p>
-      <p class="meta">
-        <a class="btn-sm" href="{{.SearchURL}}">Go to Search</a>
-        <a class="btn-sm" href="/compare?ayah1=60:8&ayah2=60:9&lang={{.Lang}}">Open Compare</a>
-      </p>
-      {{end}}
-    </section>
-  </main>
-
-  <dialog id="remove-dialog" class="delete-dialog">
-    <div class="delete-dialog-body">
-      <h3>Remove Item</h3>
-      <p id="remove-dialog-text" class="meta">Are you sure you want to remove this item from collection?</p>
-      <div class="delete-dialog-actions">
-        <button type="button" class="btn-outline" id="remove-cancel">Cancel</button>
-        <form id="remove-form" action="/collections/items/delete" method="post" class="inline-form">
-          <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
-          <input type="hidden" name="lang" value="{{.Lang}}" />
-          <input type="hidden" name="collection_id" value="{{.Collection.ID}}" />
-          <input type="hidden" name="item_id" id="remove-item-id" value="" />
-          <button type="submit" class="btn-danger">Remove</button>
-        </form>
-      </div>
+  <section class="account-section account-saved" aria-labelledby="saved-items-title">
+    <div class="account-section-heading">
+      <div><p class="home-eyebrow">A MOMENT TO REVIEW</p><h2 id="saved-items-title">Saved verses and pairs</h2></div>
+      <a class="account-text-link" href="{{.SearchURL}}">Find another pair <span aria-hidden="true">→</span></a>
     </div>
-  </dialog>
 
-{{template "footer" .}}
+    {{if .Items}}
+    <ul class="account-saved-list">
+      {{range .Items}}
+      <li class="account-saved-item">
+        <div class="account-saved-head">
+          <div>
+            <p class="home-eyebrow">{{.ItemTypeLabel}}</p>
+            {{if eq .ItemType "ayah"}}
+            <a class="account-item-ref" href="/ayah/{{.Surah1}}/{{.Ayah1}}?lang={{$.Lang}}">{{.Ref1}} · {{.Surah1Name}}</a>
+            {{else}}
+            <a class="account-item-ref" href="{{.CompareURL}}">{{.Ref1}} <span aria-hidden="true">↔</span> {{.Ref2}}</a>
+            {{end}}
+          </div>
+          <button class="account-remove js-open-remove" type="button" data-item-id="{{.ID}}" data-item-label="{{.ItemTypeLabel}} {{.Ref1}}{{if .Ref2}} ↔ {{.Ref2}}{{end}}">Remove</button>
+        </div>
+
+        {{if eq .ItemType "ayah"}}
+        <p class="account-verse arabic arabic-small" dir="rtl" lang="ar">{{.Arabic1}}</p>
+        {{if .Translation1}}<p class="account-translation">{{.Translation1}}</p>{{end}}
+        {{else}}
+        <div class="account-pair-verses">
+          <div><span>{{.Ref1}} · {{.Surah1Name}}</span><p class="account-verse arabic arabic-small" dir="rtl" lang="ar">{{.Arabic1}}</p>{{if .Translation1}}<p class="account-translation">{{.Translation1}}</p>{{end}}</div>
+          <div><span>{{.Ref2}} · {{.Surah2Name}}</span><p class="account-verse arabic arabic-small" dir="rtl" lang="ar">{{.Arabic2}}</p>{{if .Translation2}}<p class="account-translation">{{.Translation2}}</p>{{end}}</div>
+        </div>
+        <a class="account-text-link account-compare-link" href="{{.CompareURL}}">Compare these verses <span aria-hidden="true">→</span></a>
+        {{end}}
+
+        {{if .Note}}<p class="account-saved-note">{{.Note}}</p>{{end}}
+        <p class="account-saved-date">Saved {{.CreatedAt}}</p>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="account-empty">
+      <p>This collection is waiting for its first verse.</p>
+      <span>Find an ayah or compare a pair, then save it here for your next review.</span>
+      <div class="account-empty-actions"><a class="home-button" href="{{.SearchURL}}">Search verses <span aria-hidden="true">→</span></a><a class="account-text-link" href="/compare?ayah1=60:8&amp;ayah2=60:9&amp;lang={{.Lang}}">Try a sample pair</a></div>
+    </div>
+    {{end}}
+  </section>
+</main>
+
+<dialog id="remove-dialog" class="delete-dialog account-delete-dialog">
+  <div class="delete-dialog-body">
+    <p class="home-eyebrow">COLLECTION</p>
+    <h2>Remove this saved item?</h2>
+    <p id="remove-dialog-text" class="home-muted">It will be removed from this collection.</p>
+    <div class="delete-dialog-actions">
+      <button type="button" class="btn-outline" id="remove-cancel">Keep it</button>
+      <form id="remove-form" action="/collections/items/delete" method="post" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}" />
+        <input type="hidden" name="lang" value="{{.Lang}}" />
+        <input type="hidden" name="collection_id" value="{{.Collection.ID}}" />
+        <input type="hidden" name="item_id" id="remove-item-id" value="" />
+        <button type="submit" class="btn-danger">Remove item</button>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+{{template "learning-footer" .}}
 <script>
   (() => {
     const dialog = document.getElementById("remove-dialog");
@@ -84,17 +92,13 @@
     document.querySelectorAll(".js-open-remove").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (!dialog || !removeText || !removeItemID) return;
-        const id = btn.getAttribute("data-item-id") || "";
-        const label = btn.getAttribute("data-item-label") || "this item";
-        removeItemID.value = id;
-        removeText.textContent = `Remove ${label} from this collection?`;
+        removeItemID.value = btn.getAttribute("data-item-id") || "";
+        removeText.textContent = `Remove ${btn.getAttribute("data-item-label") || "this item"} from this collection?`;
         dialog.showModal();
       });
     });
 
-    if (cancelBtn && dialog) {
-      cancelBtn.addEventListener("click", () => dialog.close());
-    }
+    if (cancelBtn && dialog) cancelBtn.addEventListener("click", () => dialog.close());
   })();
 </script>
 </body>
