@@ -201,3 +201,45 @@ func TestAutomaticCurationManualReviewUpdatesNoteAndGroups(t *testing.T) {
 		t.Fatalf("deleted pair's private history attached to a reused ID: %#v, %v", detached, err)
 	}
 }
+
+func TestAdjacentFormShiftCannotBeBulkAccepted(t *testing.T) {
+	store, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	_, err = store.ImportCurationCandidates([]CurationCandidate{
+		{Ayah1Surah: 1, Ayah1Ayah: 1, Ayah2Surah: 1, Ayah2Ayah: 2, MatchType: "verbatim"},
+		{Ayah1Surah: 2, Ayah1Ayah: 77, Ayah2Surah: 2, Ayah2Ayah: 78, MatchType: "adjacent_form_shift", SuggestedCategory: "adjacent_form_shift"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending, err := store.CurationCandidates("pending", 10, 0)
+	if err != nil || len(pending) != 2 {
+		t.Fatalf("pending = %v, %v", pending, err)
+	}
+	var normalID, protectedID int64
+	for _, c := range pending {
+		if c.MatchType == "adjacent_form_shift" {
+			protectedID = c.ID
+		} else {
+			normalID = c.ID
+		}
+	}
+	items := []AutomaticCurationAcceptance{{ID: normalID, Category: "other"}, {ID: protectedID, Category: "other"}}
+	if _, err := store.AcceptAllPendingCuration(items, "auto"); err == nil {
+		t.Fatal("bulk acceptance should reject a human-only candidate")
+	}
+	relations, err := store.All()
+	if err != nil || len(relations) != 0 {
+		t.Fatalf("bulk transaction did not roll back: %v, %v", relations, err)
+	}
+	for _, c := range pending {
+		if c.MatchType == "adjacent_form_shift" {
+			if err := store.ReviewCurationCandidate(c.ID, true, "adjacent_form_shift", "reviewed", ""); err != nil {
+				t.Fatalf("individual review: %v", err)
+			}
+		}
+	}
+}

@@ -2380,6 +2380,7 @@ func adminCategoryOptions() []adminCategoryOption {
 		{Key: "word_swap", Label: "Word substitution", Hint: "Otherwise matching verses contain a few substituted words. Automatic suggestions require equal lengths and at least 80% identical positions."},
 		{Key: "ending_variation", Label: "Different ending", Hint: "The same opening covers at least 80% of both verses; only the final phrase changes. This does not mean a shared ending."},
 		{Key: "order_change", Label: "Changed word order", Hint: "The same complete set of words appears in a different order."},
+		{Key: "adjacent_form_shift", Label: "Form shift across adjacent verses", Hint: "Consecutive verses use related verb forms with a change in person, number, gender, or aspect. Confirm the wording and memorization risk manually."},
 		{Key: "pronoun_shift", Label: "Changed pronoun", Hint: "A change in pronoun is the main distinction. Assign manually after reading the Arabic."},
 		{Key: "shared_opening", Label: "Shared opening phrase", Hint: "A shared phrase starts both verses, but substantial wording differs elsewhere."},
 		{Key: "shared_phrase", Label: "Shared phrase · middle or mixed position", Hint: "A phrase is shared within the verses or at different positions; the complete verses are not near-identical."},
