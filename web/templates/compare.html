@@ -83,7 +83,7 @@
       {{else}}<p class="compare-login-nudge">No collections yet. <a href="{{.DashboardURL}}">Create a collection</a> first.</p>{{end}}
       {{if .SaveStatus}}<p class="admin-success" role="status">{{.SaveStatus}}</p>{{end}}
       {{if .SavedItemID}}<form action="/collections/items/mastered/{{.SavedItemID}}" method="post" class="mastered-form"><input type="hidden" name="csrf_token" value="{{.CSRFToken}}" /><input type="hidden" name="return_to" value="{{.ShareURL}}" /><button type="submit" class="btn-mastered{{if .SavedItemMastered}} btn-mastered--done{{end}}">{{if .SavedItemMastered}}Mastered ✓{{else}}Mark as mastered{{end}}</button></form>{{end}}
-    {{else}}<p class="compare-login-nudge"><a href="{{.LoginURL}}">Login with Quran.Foundation</a> to save this pair to your collection.</p>{{end}}
+    {{else}}<p class="compare-login-nudge"><a href="{{.LoginURL}}">Sign in with Google</a> to save this pair to your collection.</p>{{end}}
   </section>
   {{end}}
 
