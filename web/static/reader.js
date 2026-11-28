@@ -13,6 +13,11 @@
   const bookmarkStatus = root.querySelector('[data-bookmark-status]');
   const dialog = document.querySelector('[data-verse-dialog]');
   const bookmarkKey = 'hifzlink.reading-bookmark.v1';
+  const bookmarksKey = 'hifzlink.reading-bookmarks.v2';
+  const positionKey = 'hifzlink.reading-position.v1';
+  const menu = document.querySelector('[data-reader-menu]');
+  const account = root.dataset.readerAccount === 'true';
+  let accountBookmarks = [], accountQueue = Promise.resolve(), accountReady = null;
   const pad = n => String(n).padStart(3, '0');
   const assetURL = n => `https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/${pad(n)}.svg`;
   const pageURL = n => `/quran?page=${n}&lang=${encodeURIComponent(root.dataset.lang)}`;
@@ -20,12 +25,98 @@
   let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, spread = false, preferredSurah = null;
   const hasSecondPage = () => spread && spreadViewport.matches && page < 604;
   const pageStep = () => hasSecondPage() ? 2 : 1;
-  function saveBookmark(verse, bookmarkPage = page) {
-    try {
-      localStorage.setItem(bookmarkKey, JSON.stringify({page: bookmarkPage, verse: verse || null}));
-      bookmarkStatus.textContent = copy(`Reading bookmark saved on this device: ${verse || 'page ' + bookmarkPage}.`, `Penanda bacaan disimpan di perangkat ini: ${verse || 'halaman ' + bookmarkPage}.`);
-    } catch (_) { bookmarkStatus.textContent = copy('Could not save the bookmark on this device.', 'Penanda tidak dapat disimpan di perangkat ini.'); }
+  const validPage = n => Number.isInteger(n) && n >= 1 && n <= 604;
+  const validBookmark = b => b && validPage(b.page) && (b.verse === null || (typeof b.verse === 'string' && /^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(b.verse)));
+  let continuePage = null, initialLoad = true, positionChanged = false;
+  function newReaderID() { const bytes = crypto.getRandomValues(new Uint8Array(16)); return Array.from(bytes, b => b.toString(16).padStart(2,'0')).join(''); }
+  function readBookmarks() {
+    const stored = localStorage.getItem(bookmarksKey);
+    let list;
+    if (stored !== null) {
+      list = JSON.parse(stored);
+      if (!Array.isArray(list) || !list.every(validBookmark)) throw new Error('Invalid bookmarks');
+    } else {
+      const legacy = JSON.parse(localStorage.getItem(bookmarkKey));
+      if (legacy && !validBookmark(legacy)) throw new Error('Invalid legacy bookmark');
+      list = legacy ? [legacy] : [];
+    }
+    let changed = stored === null;
+    list = list.map(b => { if (!b.id) { changed = true; return {...b, id:newReaderID()}; } if (!/^[a-f0-9]{32}$/.test(b.id)) throw new Error('Invalid bookmark ID'); return b; });
+    if (changed) localStorage.setItem(bookmarksKey, JSON.stringify(list));
+    return list;
   }
+  async function accountRequest(action, fields = {}) {
+    const body = new URLSearchParams({action, csrf_token: root.dataset.readerCsrf, ...fields});
+    const response = await fetch('/api/reader-state', {method:'POST', body});
+    if (!response.ok) throw new Error('Account update failed');
+  }
+  async function refreshAccount() {
+    const response = await fetch('/api/reader-state', {cache:'no-store'});
+    if (!response.ok) throw new Error('Account unavailable');
+    const state = await response.json();
+    accountBookmarks = state.bookmarks.map(b => ({page:b.page, verse:b.verse || null}));
+    return state;
+  }
+  if (account) {
+    accountReady = (async () => {
+      const bookmarks = readBookmarks();
+      let client = localStorage.getItem('hifzlink.reader-client.v1');
+      if (!client) { client = newReaderID(); localStorage.setItem('hifzlink.reader-client.v1', client); }
+      const previous = JSON.parse(localStorage.getItem(positionKey));
+      const imports = bookmarks.map(b => ({id:b.id, page:b.page, verse:b.verse || ''}));
+      const initialPosition = String(previous && validPage(previous.page) ? previous.page : 0);
+      // Keep each form comfortably below the server's request size limit.
+      for (let i = 0; i < Math.max(1, imports.length); i += 100) {
+        await accountRequest('import', {client_id:client, page:initialPosition, bookmarks:JSON.stringify(imports.slice(i, i + 100))});
+      }
+      const state = await refreshAccount();
+      if (!positionChanged && validPage(state.page)) continuePage = state.page;
+    })();
+    accountReady.catch(() => {});
+  }
+  function queueAccount(action) {
+    const task = accountQueue.then(async () => { await accountReady; await action(); });
+    accountQueue = task.catch(() => {});
+    return task;
+  }
+  function storageError(target) { target.textContent = copy('Could not access reading data. Check your connection or browser storage and reload.', 'Data bacaan tidak dapat diakses. Periksa koneksi atau penyimpanan browser, lalu muat ulang.'); }
+  async function saveBookmark(verse, bookmarkPage = page) {
+    try {
+      if (account) { await queueAccount(async () => { await accountRequest('add', {page:String(bookmarkPage), verse:verse || ''}); await refreshAccount(); }); }
+      else {
+      const list = readBookmarks();
+      if (!list.some(b => b.page === bookmarkPage && b.verse === (verse || null))) list.push({id:newReaderID(), page: bookmarkPage, verse: verse || null});
+      localStorage.setItem(bookmarksKey, JSON.stringify(list));
+      }
+      bookmarkStatus.textContent = copy(`Bookmark saved: ${verse || 'page ' + bookmarkPage}.`, `Penanda disimpan: ${verse || 'halaman ' + bookmarkPage}.`);
+      return true;
+    } catch (_) { storageError(dialog.open ? document.querySelector('[data-verse-status]') : menu.open ? menu.querySelector('[data-menu-status]') : bookmarkStatus); return false; }
+  }
+  async function renderMenu() {
+    const list = menu.querySelector('[data-bookmark-list]'), message = menu.querySelector('[data-menu-status]');
+    const resume = menu.querySelector('[data-continue-reading]');
+    resume.hidden = true;
+    list.replaceChildren(); message.textContent = '';
+    try {
+      if (account) await queueAccount(async () => { const state = await refreshAccount(); if (validPage(state.page)) continuePage = state.page; });
+      const bookmarks = account ? accountBookmarks : readBookmarks();
+      resume.hidden = !validPage(continuePage);
+      if (!resume.hidden) resume.textContent = `${copy('Continue reading', 'Lanjutkan bacaan')} · ${copy('Page', 'Halaman')} ${continuePage}`;
+      if (!bookmarks.length) message.textContent = copy('No bookmarks yet.', 'Belum ada penanda.');
+      bookmarks.forEach(b => {
+        const row = document.createElement('li'), open = document.createElement('button'), remove = document.createElement('button');
+        open.type = remove.type = 'button';
+        open.textContent = b.verse ? `${copy('Verse', 'Ayat')} ${b.verse} · ${copy('Page', 'Halaman')} ${b.page}` : `${copy('Page', 'Halaman')} ${b.page}`;
+        remove.textContent = copy('Remove', 'Hapus');
+        remove.setAttribute('aria-label', `${copy('Remove bookmark', 'Hapus penanda')} ${open.textContent}`);
+        open.addEventListener('click', async () => { menu.close(); await loadPage(b.page); if (b.verse) { const [surah, ayah] = b.verse.split(':').map(Number); openVerse(surah, ayah, b.page); } });
+        remove.addEventListener('click', async () => { try { if (account) await queueAccount(async () => { await accountRequest('delete', {page:String(b.page), verse:b.verse || ''}); }); else { const current = readBookmarks().filter(item => item.page !== b.page || item.verse !== b.verse); localStorage.setItem(bookmarksKey, JSON.stringify(current)); } await renderMenu(); } catch (_) { storageError(message); } });
+        row.append(open, remove); list.append(row);
+      });
+    } catch (_) { storageError(message); }
+  }
+  if (!account) { try { const previous = JSON.parse(localStorage.getItem(positionKey)); if (previous && validPage(previous.page)) continuePage = previous.page; } catch (_) { /* Reading remains available without storage. */ } }
+  function savePosition(n) { if (account) { queueAccount(() => accountRequest('position', {page:String(n)})).catch(() => storageError(bookmarkStatus)); } else { try { localStorage.setItem(positionKey, JSON.stringify({page:n})); } catch (_) { /* Reading remains available without storage. */ } } }
   function refreshNav() {
     input.value = String(page);
     const pageRange = hasSecondPage() ? `${page}–${page+1}` : String(page);
@@ -48,6 +139,9 @@
     const requestedPage = next;
     if (spread && spreadViewport.matches && next % 2 === 0) next -= 1;
     page = next; selected = null;
+    if (!initialLoad) { positionChanged = true; continuePage = requestedPage; savePosition(requestedPage); }
+    else if (!account && !validPage(continuePage)) savePosition(requestedPage);
+    initialLoad = false;
     refreshNav();
     if (!push && requestedPage !== page) history.replaceState({page}, '', pageURL(page));
     if (push) { history.pushState({page}, '', pageURL(page)); mushaf.scrollIntoView({block:'start'}); }
@@ -152,12 +246,18 @@
   for (const [selector, direction] of [['[data-prev]',-1],['[data-next]',1]]) root.querySelector(selector).addEventListener('click', e => { e.preventDefault(); if (e.currentTarget.getAttribute('aria-disabled') !== 'true') loadPage(Math.max(1, Math.min(604,page + direction * pageStep()))); });
   root.querySelectorAll('[data-layout]').forEach(button => button.addEventListener('click', () => { spread = button.dataset.layout === '2'; loadPage(page, false); }));
   spreadViewport.addEventListener('change', () => { if (spread) loadPage(page,false); });
-  document.querySelector('[data-bookmark-verse]').addEventListener('click', () => { if (selected) { saveBookmark(selected, selectedPage); dialog.close(); } });
+  root.querySelector('[data-open-reader-menu]').addEventListener('click', () => { menu.showModal(); renderMenu(); });
+  menu.querySelector('[data-close-reader-menu]').addEventListener('click', () => menu.close());
+  menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });
+  menu.querySelector('[data-add-page]').addEventListener('click', async () => { if (await saveBookmark(null)) renderMenu(); });
+  menu.querySelector('[data-continue-reading]').addEventListener('click', () => { if (validPage(continuePage)) { menu.close(); loadPage(continuePage); } });
+  document.querySelector('[data-bookmark-verse]').addEventListener('click', async () => { if (selected && await saveBookmark(selected, selectedPage)) dialog.close(); });
   document.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   mushaf.addEventListener('touchstart', e => { if (e.touches.length === 1) start={x:e.touches[0].clientX,y:e.touches[0].clientY}; }, {passive:true});
   mushaf.addEventListener('touchend', e => { if (!start || !e.changedTouches.length) return; const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y; start=null; if (Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.4) { blockClickUntil=Date.now()+500; loadPage(page+(dx>0?1:-1)); } }, {passive:true});
   mushaf.addEventListener('touchcancel', () => { start=null; }, {passive:true});
+  window.addEventListener('pagehide', () => { if (!account) savePosition(page); });
   window.addEventListener('popstate', () => { const n=Number(new URL(location.href).searchParams.get('page') || 1); if (Number.isInteger(n) && n>=1 && n<=604) loadPage(n,false); });
   loadPage(page,false);
 })();

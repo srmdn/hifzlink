@@ -26,3 +26,5 @@
   .reader-page-wrap{width:min(100%,680px,calc(62.66dvh - 132px))}
   .reader-main[data-spread=true] .reader-page-wrap{width:min(100%,calc(125.32dvh - 252px))}
 }
+
+.reader-menu button:not(.reader-dialog-head button){border:1px solid #cbdad0;background:#fff;border-radius:7px;padding:9px 13px;color:#175d4e;font-size:13px;font-weight:700;cursor:pointer}.reader-menu>button{margin:4px 8px 4px 0}.reader-menu-note,.reader-menu [data-menu-status]{font-size:13px;color:#657b6d}.reader-menu h3{margin-top:24px}.reader-bookmarks{list-style:none;margin:0;padding:0}.reader-bookmarks li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e0e9e2;padding:8px 0}.reader-bookmarks li button:first-child{text-align:left;flex:1}

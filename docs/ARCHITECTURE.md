@@ -122,6 +122,8 @@ Primary tables:
   actions update that flag and the admin-only note, reviewer, and UTC timestamp
   together. Automatic provenance remains intact after human review, and internal
   notes are excluded from public relation data.
+- `reader_bookmarks`, `reader_positions`, and `reader_imports`: account-scoped
+  reading bookmarks, last position, and idempotent imports from guest browsers.
 - `users`: Google subject identifier, verified email, profile name, and sign-in
   timestamps.
 - `sessions`: expiring HifzLink sessions. Google OAuth tokens are not retained.

@@ -6,6 +6,11 @@ The format is inspired by Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Added a reader menu for page and verse bookmarks and the last reading position,
+  with browser storage for guests and account synchronization after sign-in.
+
 ### Changed
 
 - Focused the Quran reader on a single toolbar with a Home link, removed its
