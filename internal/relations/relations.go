@@ -342,7 +342,7 @@ func normalizeCategory(value string) string {
 	case "lafzi", "maana", "siyam", "aqidah", "adab", "other",
 		"word_swap", "addition_omission", "order_change",
 		"ending_variation", "pronoun_shift", "structural",
-		"shared_opening", "shared_phrase", "shared_ending":
+		"shared_opening", "shared_phrase", "shared_ending", "adjacent_form_shift":
 		return c
 	default:
 		return ""
