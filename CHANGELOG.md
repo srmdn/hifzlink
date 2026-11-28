@@ -8,6 +8,9 @@ The format is inspired by Keep a Changelog.
 
 ### Changed
 
+- Removed optional Umami analytics integration and updated the privacy policy.
+- Refreshed public documentation and simplified the README.
+
 - Corrected sign-in labels to identify Google in the mobile menu and compare page.
 - Added the curated 2:77 and 2:78 relation to the seed.
 

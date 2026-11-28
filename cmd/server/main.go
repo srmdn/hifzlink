@@ -42,8 +42,6 @@ type server struct {
 	adminGlobalLimiter *adminRateLimiter
 	csrfSecret         []byte // HMAC key for CSRF token derivation
 
-	umamiID string
-
 	// Quran Foundation Content API credentials (audio only).
 	qfClientID     string
 	qfClientSecret string
@@ -231,7 +229,6 @@ func main() {
 		adminPass:          strings.TrimSpace(os.Getenv("HIFZLINK_ADMIN_PASS")),
 		adminLimiter:       newAdminRateLimiter(5, 15*time.Minute),
 		adminGlobalLimiter: newAdminRateLimiter(30, 15*time.Minute),
-		umamiID:            strings.TrimSpace(os.Getenv("HIFZLINK_UMAMI_ID")),
 
 		qfClientID:     strings.TrimSpace(os.Getenv("QF_CLIENT_ID")),
 		qfClientSecret: strings.TrimSpace(os.Getenv("QF_CLIENT_SECRET")),
@@ -1822,9 +1819,6 @@ func (s *server) withCommonViewData(r *http.Request, data map[string]any) map[st
 	data["OGImageAlt"] = "HifzLink social card about reviewing similar Quran verses"
 	if _, ok := data["Description"]; !ok {
 		data["Description"] = "Master Quran mutashabihat: review similar verses and strengthen your memorization."
-	}
-	if s.umamiID != "" {
-		data["UmamiID"] = s.umamiID
 	}
 
 	// Auth state for templates.

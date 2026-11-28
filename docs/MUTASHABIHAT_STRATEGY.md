@@ -2,6 +2,10 @@
 
 Last updated: 2026-03-23
 
+This is a historical research note, not the current data model or roadmap.
+See [curation](CURATION.md) for the current category rules and
+[roadmap](ROADMAP.md) for product direction.
+
 ## Why This Exists
 
 This note captures practical findings for structuring mutashabihat data in a way that directly helps murojaah and memorization workflows.
