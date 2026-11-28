@@ -314,6 +314,13 @@ func (s *Store) AcceptAllPendingCuration(items []AutomaticCurationAcceptance, in
 
 	accepted := 0
 	for _, item := range items {
+		var matchType, suggested string
+		if err := tx.QueryRow("SELECT match_type, suggested_category FROM curation_candidates WHERE id = ? AND status = 'pending'", item.ID).Scan(&matchType, &suggested); err != nil {
+			return 0, fmt.Errorf("inspect curation candidate %d: %w", item.ID, err)
+		}
+		if matchType == "adjacent_form_shift" || suggested == "adjacent_form_shift" || item.Category == "adjacent_form_shift" {
+			return 0, fmt.Errorf("candidate %d requires individual human review", item.ID)
+		}
 		if _, err := insert.Exec(item.Category, item.Highlights, item.ID); err != nil {
 			return 0, fmt.Errorf("publish curation candidate %d: %w", item.ID, err)
 		}

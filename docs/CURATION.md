@@ -45,6 +45,7 @@ not a judgment about tafsir or the scholarly completeness of the catalog.
 | `ending_variation` | Matching opening, differing final phrase |
 | `order_change` | Same complete word multiset, different order |
 | `pronoun_shift` | Pronoun change identified by a human reviewer |
+| `adjacent_form_shift` | Related verb forms differ across consecutive verses; confirm the memorization risk manually |
 | `shared_opening` | A common phrase starts both verses; other wording differs |
 | `shared_phrase` | Common phrase in the middle or at different positions |
 | `shared_ending` | Common closing phrase; other wording differs (2:114 ↔ 5:41) |
@@ -140,7 +141,7 @@ If you are running hifzlink locally, you can also add pairs through the admin in
 - **Wrong ayah number** — off-by-one errors are common. Always verify in a mushaf.
 - **Thematic similarity only** — two ayahs about the same topic are not mutashabihat unless the Arabic wording is also nearly identical.
 - **Duplicate directions** — `60:8 ↔ 60:9` and `60:9 ↔ 60:8` are the same pair. Always put the lower surah first.
-- **Single-surah sequential verses** — consecutive ayahs in the same surah are rarely confusing in isolation. Prefer cross-surah pairs or pairs separated by many verses.
+- **Single-surah sequential verses** — exclude from the default ranked queue when adjacency alone is the only connection. Separate morphological leads may be examined by a human for a real memorization risk; do not bulk accept them.
 
 ## Submitting a Contribution
 

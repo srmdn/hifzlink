@@ -37,6 +37,8 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- Added a manually assigned category for changes in verb form across adjacent verses.
+
 - Separated published automatic curation from manually reviewed pairs in the
   admin dashboard. Review actions and edits update the private reviewer note
   and timestamp while retaining automatic provenance.

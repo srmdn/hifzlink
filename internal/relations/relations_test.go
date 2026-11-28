@@ -203,3 +203,9 @@ func TestService_UpdateByID(t *testing.T) {
 		t.Fatalf("expected normalized category lafzi, got %q", updated[0].Category)
 	}
 }
+
+func TestNormalizeAdjacentFormShiftCategory(t *testing.T) {
+	if got := normalizeCategory(" adjacent_form_shift "); got != "adjacent_form_shift" {
+		t.Fatalf("category normalized to %q", got)
+	}
+}
