@@ -9,7 +9,8 @@ The format is inspired by Keep a Changelog.
 ### Changed
 
 - Focused the Quran reader on a single toolbar with a Home link, removed its
-  side columns, and kept similar verses in the verse actions.
+  side columns, and kept similar verses in the verse actions. Removed the
+  surah index, continue reading, and page bookmark controls from the toolbar.
 
 - Refreshed the homepage and added the Quran reader to navigation, alongside
   a simplified HifzLink brand mark, and aligned public and account page styles.

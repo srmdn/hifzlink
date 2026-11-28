@@ -17,22 +17,13 @@
   const assetURL = n => `https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/${pad(n)}.svg`;
   const pageURL = n => `/quran?page=${n}&lang=${encodeURIComponent(root.dataset.lang)}`;
   const make = (name, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', name); for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value); return el; };
-  let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, resumedVerse = null, spread = false, preferredSurah = null;
+  let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, spread = false, preferredSurah = null;
   const hasSecondPage = () => spread && spreadViewport.matches && page < 604;
   const pageStep = () => hasSecondPage() ? 2 : 1;
-  function bookmark() {
-    try { const b = JSON.parse(localStorage.getItem(bookmarkKey)); return b && Number.isInteger(b.page) && b.page >= 1 && b.page <= 604 ? b : null; } catch (_) { return null; }
-  }
-  function updateBookmark() {
-    const b = bookmark(), button = root.querySelector('[data-resume]');
-    button.hidden = !b;
-    if (b) button.textContent = `${copy('Continue reading', 'Lanjutkan bacaan')} · ${b.verse || copy('Page', 'Halaman') + ' ' + b.page}`;
-  }
   function saveBookmark(verse, bookmarkPage = page) {
     try {
       localStorage.setItem(bookmarkKey, JSON.stringify({page: bookmarkPage, verse: verse || null}));
       bookmarkStatus.textContent = copy(`Reading bookmark saved on this device: ${verse || 'page ' + bookmarkPage}.`, `Penanda bacaan disimpan di perangkat ini: ${verse || 'halaman ' + bookmarkPage}.`);
-      updateBookmark();
     } catch (_) { bookmarkStatus.textContent = copy('Could not save the bookmark on this device.', 'Penanda tidak dapat disimpan di perangkat ini.'); }
   }
   function refreshNav() {
@@ -57,7 +48,6 @@
     const requestedPage = next;
     if (spread && spreadViewport.matches && next % 2 === 0) next -= 1;
     page = next; selected = null;
-    if (resumedVerse && bookmark()?.page !== page && !(hasSecondPage() && bookmark()?.page === page + 1)) resumedVerse = null;
     refreshNav();
     if (!push && requestedPage !== page) history.replaceState({page}, '', pageURL(page));
     if (push) { history.pushState({page}, '', pageURL(page)); mushaf.scrollIntoView({block:'start'}); }
@@ -82,7 +72,6 @@
         if (!Number.isInteger(surah) || surah < 1 || surah > 114 || !Number.isInteger(ayah) || ayah < 1 || ayah > 286 || !path || !/^[MmLlHhVvCcSsQqTtAaZz\d\s,\.eE+\-]+$/.test(path)) throw new Error('Invalid verse region');
         pageRefs.push({surah, ayah});
         const hit = make('path', {d:path, class:'mushaf-verse', tabindex:'0', role:'button', 'aria-label':`${copy('Verse','Ayat')} ${surah}:${ayah}`});
-        if (`${surah}:${ayah}` === resumedVerse) hit.classList.add('is-bookmarked');
         hit.addEventListener('click', () => { if (Date.now() >= blockClickUntil) openVerse(surah, ayah, pageNumber); });
         hit.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVerse(surah, ayah, pageNumber); } });
         overlay.append(hit);
@@ -163,8 +152,6 @@
   for (const [selector, direction] of [['[data-prev]',-1],['[data-next]',1]]) root.querySelector(selector).addEventListener('click', e => { e.preventDefault(); if (e.currentTarget.getAttribute('aria-disabled') !== 'true') loadPage(Math.max(1, Math.min(604,page + direction * pageStep()))); });
   root.querySelectorAll('[data-layout]').forEach(button => button.addEventListener('click', () => { spread = button.dataset.layout === '2'; loadPage(page, false); }));
   spreadViewport.addEventListener('change', () => { if (spread) loadPage(page,false); });
-  root.querySelector('[data-bookmark-page]').addEventListener('click', () => saveBookmark(null));
-  root.querySelector('[data-resume]').addEventListener('click', () => { const b=bookmark(); if (b) { resumedVerse = b.verse; loadPage(b.page); } });
   document.querySelector('[data-bookmark-verse]').addEventListener('click', () => { if (selected) { saveBookmark(selected, selectedPage); dialog.close(); } });
   document.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
@@ -172,5 +159,5 @@
   mushaf.addEventListener('touchend', e => { if (!start || !e.changedTouches.length) return; const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y; start=null; if (Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.4) { blockClickUntil=Date.now()+500; loadPage(page+(dx>0?1:-1)); } }, {passive:true});
   mushaf.addEventListener('touchcancel', () => { start=null; }, {passive:true});
   window.addEventListener('popstate', () => { const n=Number(new URL(location.href).searchParams.get('page') || 1); if (Number.isInteger(n) && n>=1 && n<=604) loadPage(n,false); });
-  updateBookmark(); loadPage(page,false);
+  loadPage(page,false);
 })();
