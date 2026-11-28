@@ -42,10 +42,6 @@
     secondMushaf.hidden = !hasSecondPage();
     root.querySelectorAll('[data-layout]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.layout) === (spread ? 2 : 1))));
     root.querySelector('[data-page-label]').textContent = `${copy('Page', 'Halaman')} ${pageRange}`;
-    root.querySelector('[data-side-page]').textContent = `${pageRange} / 604`;
-    root.querySelector('[data-surah-name]').textContent = copy('Loading…','Memuat…');
-    root.querySelector('[data-ayah-range]').textContent = '';
-    root.querySelector('[data-side-juz]').textContent = '—';
     root.querySelector('[data-juz-label]').textContent = '';
     root.querySelector('[data-page-location]').textContent = 'MADINAH MUSHAF';
     status.textContent = `${pageRange} / 604`;
@@ -110,16 +106,13 @@
       const end = first.surah === last.surah ? String(last.ayah) : `${last.surah}:${last.ayah}`;
       const juz = verse.juz === lastVerse.juz ? `${verse.juz}` : `${verse.juz}–${lastVerse.juz}`;
       const name = first.surah === last.surah ? verse.surah_name : `${verse.surah_name} – ${lastVerse.surah_name}`;
-      root.querySelector('[data-surah-name]').textContent = name;
-      root.querySelector('[data-ayah-range]').textContent = `${first.surah}:${first.ayah}–${end}`;
-      root.querySelector('[data-side-juz]').textContent = juz;
       root.querySelector('[data-juz-label]').textContent = `Juz ${juz}`;
-      root.querySelector('[data-page-location]').textContent = `${name} · Juz ${juz}`;
+      root.querySelector('[data-page-location]').textContent = `${name} · ${first.surah}:${first.ayah}–${end} · Juz ${juz}`;
       const preferredOption = Array.from(surahSelect.options).find(o => Number(o.value) === preferredSurah);
       const preferredIsVisible = preferredOption && (refs.some(ref => ref.surah === preferredSurah) || (hasSecondPage() && Number(preferredOption.dataset.page) === page + 1));
       const option = preferredIsVisible ? preferredOption : Array.from(surahSelect.options).find(o => Number(o.value) === first.surah);
       if (option) { option.selected = true; preferredSurah = Number(option.value); }
-    } catch (_) { if (current === request) root.querySelector('[data-surah-name]').textContent = copy('Madinah Mushaf','Mushaf Madinah'); }
+    } catch (_) { if (current === request) root.querySelector('[data-page-location]').textContent = 'MADINAH MUSHAF'; }
   }
   function showLoadError(target) {
     target.setAttribute('aria-busy','false');
