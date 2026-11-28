@@ -25,6 +25,17 @@ Repository policy derived from the above:
 - contributors must retain this notice when updating or redistributing dataset files
 - dataset update PRs should confirm source and date/version used
 
+## Mushaf pages and verse regions
+
+The Quran reader loads the Hafs Madinah Mushaf page artwork and corresponding
+verse hit regions from Quran.ws, version 1.1.1. The page artwork is derived from
+the King Fahd Glorious Quran Printing Complex edition. The source project
+separately documents the publisher's artwork terms and the license for its
+verse-region metadata:
+
+- https://github.com/quran-ws/quran-svg/blob/main/NOTICE.md
+- https://quran.ws/docs/reference/quran-svg/
+
 ## Translation Attribution And Terms
 
 This project also bundles translations downloaded from:

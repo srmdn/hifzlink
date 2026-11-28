@@ -45,6 +45,8 @@ func (s *server) learningData(r *http.Request, data map[string]any) map[string]a
 	data["LearningUI"] = true
 	data["LearningSection"] = ""
 	switch {
+	case r.URL.Path == "/":
+		data["LearningSection"] = "home"
 	case strings.HasPrefix(r.URL.Path, "/dashboard"):
 		data["LearningSection"] = "dashboard"
 	case strings.HasPrefix(r.URL.Path, "/practice"):

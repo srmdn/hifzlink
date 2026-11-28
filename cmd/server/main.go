@@ -279,6 +279,7 @@ func main() {
 
 	mux.HandleFunc("/", s.handleHome)
 	mux.HandleFunc("/practice", s.handlePractice)
+	mux.HandleFunc("/quran", s.handleQuranReader)
 	mux.HandleFunc("/privacy", s.handlePrivacy)
 	mux.HandleFunc("/terms", s.handleTerms)
 	mux.HandleFunc("/methodology", s.handleMethodology)

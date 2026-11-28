@@ -50,6 +50,11 @@ Admin access uses separate HTTP Basic Auth (env vars above). Admin routes are pr
 
 ## Features
 
+- **Quran reader**: read Madinah Mushaf pages, select ayahs, and save a reading
+  position locally in the browser. Page images and verse regions are fetched
+  from Quran.ws and require an internet connection. Bookmarks are device-local;
+  they are not synchronized between accounts or devices.
+
 - **Mutashabihat connections**: browse and search similar verses, then compare any selected connections with word-level diff highlighting
 - **Multi-verse compare**: keep one anchor ayah visible while reviewing several connected verses; translations stay collapsed until opened
 - **Practice Mode**: on the compare page, blur one side and test your recall before revealing
