@@ -8,6 +8,9 @@ The format is inspired by Keep a Changelog.
 
 ### Changed
 
+- Corrected sign-in labels to identify Google in the mobile menu and compare page.
+- Added the curated 2:77 and 2:78 relation to the seed.
+
 - Displayed the saved similarity label and a reader-facing explanation on the
   two-verse compare page, with clearer Indonesian and English reading guidance.
 - Narrowed automatic Lafzi classification to complete-verse similarity and added
