@@ -66,3 +66,42 @@ func TestQuranReaderShowsOnlyUsersCollections(t *testing.T) {
 		t.Fatal("signed-in reader must not be cached")
 	}
 }
+
+func TestReaderSurahStartingPages(t *testing.T) {
+	if len(mushafSurahStartPages) != 114 || mushafSurahStartPages[0] != 1 || mushafSurahStartPages[1] != 2 || mushafSurahStartPages[113] != 604 {
+		t.Fatal("invalid starting page index")
+	}
+	for i, page := range mushafSurahStartPages {
+		if page < 1 || page > 604 || (i > 0 && page < mushafSurahStartPages[i-1]) {
+			t.Fatalf("invalid starting page for surah %d: %d", i+1, page)
+		}
+	}
+}
+
+func TestReaderVerseAudioEndpoint(t *testing.T) {
+	s := newTestServer(t)
+	for _, tc := range []struct {
+		path string
+		want int
+	}{{"/api/ayah/1/1/audio", http.StatusServiceUnavailable}, {"/api/ayah/1/999/audio", http.StatusNotFound}} {
+		rr := httptest.NewRecorder()
+		s.handleAPIAyah(rr, httptest.NewRequest(http.MethodGet, tc.path, nil))
+		if rr.Code != tc.want {
+			t.Errorf("%s: got %d want %d", tc.path, rr.Code, tc.want)
+		}
+	}
+	for _, tc := range []struct {
+		url  string
+		want bool
+	}{
+		{"https://verses.quran.com/example.mp3", true},
+		{"http://verses.quran.com/example.mp3", false},
+		{"https://example.com/example.mp3", false},
+		{"https://verses.quran.com.evil.example/example.mp3", false},
+		{"https://user@verses.quran.com/example.mp3", false},
+	} {
+		if got := isSafeReaderAudioURL(tc.url); got != tc.want {
+			t.Errorf("%q: got %t want %t", tc.url, got, tc.want)
+		}
+	}
+}

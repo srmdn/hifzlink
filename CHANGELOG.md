@@ -9,7 +9,7 @@ The format is inspired by Keep a Changelog.
 ### Changed
 
 - Refreshed the homepage and added the Quran reader to navigation, alongside
-  a simplified HifzLink brand mark.
+  a simplified HifzLink brand mark, and aligned public and account page styles.
 
 - Corrected sign-in labels to identify Google in the mobile menu and compare page.
 - Added the curated 2:77 and 2:78 relation to the seed.
@@ -41,8 +41,10 @@ The format is inspired by Keep a Changelog.
 ### Added
 
 - Added a Madinah Mushaf reader with selectable verses, page navigation,
-  swipe gestures, a device-local reading bookmark, and a shortcut to save an
-  ayah to an existing collection.
+  swipe gestures, an optional two-page layout, a device-local reading bookmark,
+  and a shortcut to save an
+  ayah to an existing collection. Added surah navigation and optional
+  Quran Foundation verse recitation.
 
 - Added a manually assigned category for changes in verb form across adjacent verses.
 

@@ -36,6 +36,10 @@ verse-region metadata:
 - https://github.com/quran-ws/quran-svg/blob/main/NOTICE.md
 - https://quran.ws/docs/reference/quran-svg/
 
+The surah-to-start-page index is derived from `quran-ws/quran-svg` revision
+`b91d39e`, `mushafs/hafs/kfqc/json/surah.json`; the reader uses it only for
+navigation within the same Hafs Madinah edition.
+
 ## Translation Attribution And Terms
 
 This project also bundles translations downloaded from:
