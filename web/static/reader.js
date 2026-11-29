@@ -147,8 +147,10 @@
     const mark = pencilMark(key), paint = paintFor(mark.color);
     visual.line.setAttribute('visibility', mark.marked && mark.style === 'underline' ? 'visible' : 'hidden');
     visual.highlight.setAttribute('visibility', mark.marked && mark.style === 'highlight' ? 'visible' : 'hidden');
-    visual.line.setAttribute('stroke', paint.stroke);
-    visual.highlight.setAttribute('fill', paint.fill);
+    // Inline custom properties beat the stylesheet defaults, so the chosen
+    // colour actually reaches the mark instead of the plain pencil grey.
+    visual.line.style.setProperty('--mark-stroke', paint.stroke);
+    visual.highlight.style.setProperty('--mark-fill', paint.fill);
   }
   function updatePencil() {
     root.querySelectorAll('.pencil-word').forEach(hit => paintPencilVisual(hit.dataset.key));
@@ -300,6 +302,8 @@
     hit.addEventListener('click', event => {
       if (held) { held = false; return; }
       if (Date.now() < blockClickUntil) return;
+      // Pointer taps should not leave a keyboard focus ring around the word.
+      if (event.detail > 0) hit.blur();
       if (event.detail > 1) {
         if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
         openWordCard(key);
