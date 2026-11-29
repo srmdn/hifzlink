@@ -54,7 +54,8 @@
   const wordCard = document.querySelector('[data-word-card]');
   const wordColorButtons = [...wordCard.querySelectorAll('[data-word-color]')];
   const pencilWordText = new Map();
-  let wordKey = null;
+  const wordMeaningCache = new Map();
+  let wordKey = null, wordTipTimer = null;
   const verseForWord = key => key.split(':').slice(0, 2).join(':');
   const paintFor = color => pencilPalette[color] || pencilInk;
   const pencilStyleOK = style => pencilStyles.includes(style);
@@ -91,12 +92,54 @@
     });
     renderWordCard();
   }
-  function openWordCard(key) {
+  function hideWordTip() {
+    const tip = document.querySelector('[data-word-tip]');
+    if (tip) { tip.hidden = true; tip.textContent = ''; }
+    if (wordTipTimer) { clearTimeout(wordTipTimer); wordTipTimer = null; }
+  }
+  function showWordTip(hit, text) {
+    const tip = document.querySelector('[data-word-tip]');
+    if (!tip) return;
+    const rect = hit.getBoundingClientRect();
+    tip.textContent = text;
+    tip.hidden = false;
+    tip.style.left = `${Math.round(rect.left + rect.width / 2)}px`;
+    tip.style.top = `${Math.round(rect.top)}px`;
+    if (wordTipTimer) clearTimeout(wordTipTimer);
+    wordTipTimer = setTimeout(hideWordTip, 3200);
+  }
+  async function loadWordMeanings(verse) {
+    const lang = root.dataset.lang === 'id' ? 'id' : 'en';
+    const cacheKey = `${verse}:${lang}`;
+    if (wordMeaningCache.has(cacheKey)) return wordMeaningCache.get(cacheKey);
+    const [surah, ayah] = verse.split(':');
+    const response = await fetch(`/api/words/${surah}/${ayah}?lang=${lang}`);
+    if (!response.ok) throw new Error('Word meanings unavailable');
+    const data = await response.json();
+    const words = new Map((data.words || [])
+      .filter(word => Number.isInteger(word.w) && typeof word.translation === 'string')
+      .map(word => [word.w, word]));
+    wordMeaningCache.set(cacheKey, words);
+    return words;
+  }
+  async function openWordCard(key) {
+    const verse = verseForWord(key), position = Number(key.split(':')[2]);
     wordKey = key;
+    hideWordTip();
+    const meaning = document.querySelector('[data-word-meaning]');
     document.querySelector('[data-word-text]').textContent = pencilWordText.get(key) || copy('Word', 'Kata');
-    document.querySelector('[data-word-meta]').textContent = `${copy('Verse', 'Ayat')} ${verseForWord(key)}`;
+    document.querySelector('[data-word-meta]').textContent = `${copy('Verse', 'Ayat')} ${verse}`;
+    if (meaning) { meaning.hidden = true; meaning.textContent = ''; }
     renderWordCard();
     if (!wordCard.open) wordCard.showModal();
+    try {
+      const words = await loadWordMeanings(verse);
+      const word = words.get(position);
+      if (wordKey === key && word && word.translation && meaning) {
+        meaning.textContent = word.translation;
+        meaning.hidden = false;
+      }
+    } catch (_) { /* The card still offers marks without a meaning. */ }
   }
   function paintPencilVisual(key) {
     const visual = pencilVisuals.get(key);
@@ -253,10 +296,27 @@
       timer = setTimeout(() => { timer = null; held = true; openWordCard(key); }, 550);
     });
     for (const type of ['pointerup', 'pointerleave', 'pointercancel', 'pointermove']) hit.addEventListener(type, cancel);
-    hit.addEventListener('click', () => {
+    let clickTimer = null;
+    hit.addEventListener('click', event => {
       if (held) { held = false; return; }
       if (Date.now() < blockClickUntil) return;
-      openVerse(surah, ayah, pageNumber);
+      if (event.detail > 1) {
+        if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+        openWordCard(key);
+        return;
+      }
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(async () => {
+        clickTimer = null;
+        try {
+          const words = await loadWordMeanings(verseForWord(key));
+          const word = words.get(Number(key.split(':')[2]));
+          if (!word || !word.translation) throw new Error('No meaning');
+          showWordTip(hit, word.translation);
+        } catch (_) {
+          openVerse(surah, ayah, pageNumber);
+        }
+      }, 230);
     });
     hit.addEventListener('keydown', event => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -567,6 +627,7 @@
   }
   async function loadPage(next, push = true) {
     if (!Number.isInteger(next) || next < 1 || next > 604) return;
+    hideWordTip();
     // A Madinah spread begins on an odd page: odd on the right, even on the left.
     const requestedPage = next;
     if (spread && spreadViewport.matches && next % 2 === 0) next -= 1;
@@ -640,6 +701,7 @@
   }
   async function openVerse(surah, ayah, versePage) {
     const ref = `${surah}:${ayah}`;
+    hideWordTip();
     stopAudio('');
     selected = ref; selectedPage = versePage;
     audioEnd = ayah;
@@ -790,6 +852,7 @@
     // A close event from the previous dialog can arrive after a new verse opened.
     if (dialog.open) return;
     stopAudio('');
+    hideWordTip();
     selected = null;
     renderAudioOptions();
   });
@@ -809,6 +872,7 @@
   mushaf.addEventListener('touchend', e => { if (!start || !e.changedTouches.length) return; const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y; start=null; if (Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.4) { blockClickUntil=Date.now()+500; loadPage(page+(dx>0?1:-1)); } }, {passive:true});
   mushaf.addEventListener('touchcancel', () => { start=null; }, {passive:true});
   window.addEventListener('pagehide', () => { if (!account) savePosition(page); });
+  window.addEventListener('scroll', hideWordTip, { passive: true });
   window.addEventListener('popstate', () => { const n=Number(new URL(location.href).searchParams.get('page') || 1); if (Number.isInteger(n) && n>=1 && n<=604) loadPage(n,false); });
   window.addEventListener('storage', event => {
     if (event.key !== pencilKey && event.key !== null) return;

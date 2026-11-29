@@ -62,6 +62,13 @@ Indonesian translation and tafsir data is imported from:
 - Source basis noted by repository author: https://quran.kemenag.go.id
 - License (repository): MIT
 
+Word-by-word translations shown in the reader word card come from the Quran
+Foundation Content API at request time (English and Indonesian word fields):
+
+- endpoint pattern: `/content/api/v4/verses/by_key/{key}?words=true&word_fields=text_uthmani&language={en|id}`
+- source: Quran Foundation / Quran.com, used with attribution in the word card
+- word meanings are cached in process memory; they are not bundled as a dataset
+
 English tafsir data is imported from Quran Foundation API endpoint:
 
 - endpoint pattern: `https://api.quran.com/api/v4/tafsirs/{id}/by_chapter/{chapter}`

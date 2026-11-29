@@ -71,3 +71,11 @@
 .reader-dialog .reader-mark-controls button[aria-pressed="true"], .reader-dialog .reader-word-marks > button[aria-pressed="true"] { background: #e6f1e9; border-color: #86ad98; }
 .reader-word-meta { margin: 2px 0 0; font-size: 12px; color: #6c8174; }
 .reader-word-card [data-word-text] { font-size: 30px; line-height: 1.6; }
+
+/* Word meaning tooltip and card follow the reference reader. */
+.reader-word-tip { position: fixed; z-index: 40; transform: translate(-50%, -130%); background: #20332d; color: #fff; font-size: 13px; line-height: 1.35; padding: 6px 10px; border-radius: 8px; max-width: 240px; text-align: center; pointer-events: none; box-shadow: 0 6px 20px #15251d33; }
+.reader-word-tip[hidden] { display: none; }
+.reader-word-tip::after { content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); border: 5px solid transparent; border-top-color: #20332d; border-bottom: 0; }
+.reader-word-meaning { margin: 1px 0 0; font-size: 16px; color: #20332d; }
+.reader-word-meaning[hidden] { display: none; }
+.reader-word-source { margin: 12px 0 0; font-size: 11px; color: #6c8174; }

@@ -124,6 +124,10 @@ Primary tables:
   notes are excluded from public relation data.
 - `reader_bookmarks`, `reader_positions`, and `reader_imports`: account-scoped
   reading bookmarks, last position, and idempotent imports from guest browsers.
+- Word-by-word meanings for the reader come from the Quran Foundation Content
+  API through `internal/qfclient`, cached per verse and language in process
+  memory and served by `/api/words/{surah}/{ayah}`. No word translations are
+  bundled in this repository.
 - `reader_pencil_verses` and `reader_pencil_words`: account-scoped pencil marks
   with their style and colour, including explicit per-word state that clears one
   word inside a marked verse. Guest marks are imported additively once per

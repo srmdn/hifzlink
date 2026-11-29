@@ -8,6 +8,10 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- Added word-by-word meanings in the Quran reader: one tap shows the meaning
+  above a word, while a double tap or press-and-hold opens the word card with
+  the meaning and its line colour choices. Meanings come from the Quran
+  Foundation Content API and are shown when that integration is configured.
 - Added marks to the Quran reader that follow the reference interaction: the
   verse popup marks the whole verse as an underline or a coloured highlight,
   holding a word opens its card for a coloured word underline, and tapping
