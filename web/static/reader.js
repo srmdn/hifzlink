@@ -6,6 +6,7 @@
   const copy = (en, id) => indonesian ? id : en;
   const mushaf = root.querySelector('[data-mushaf]');
   const secondMushaf = root.querySelector('[data-mushaf-second]');
+  const spreadEl = root.querySelector('.reader-spread');
   const spreadViewport = window.matchMedia('(min-width: 1050px)');
   const input = root.querySelector('#page-number');
   const surahSelect = root.querySelector('[data-surah-select]');
@@ -151,7 +152,7 @@
     translationsPanel.hidden = false;
     if (!translationsRefs.length) {
       translationsList?.replaceChildren();
-      if (translationsStatus) translationsStatus.textContent = '';
+      if (translationsStatus) translationsStatus.textContent = copy('Page translation is not available for this page.', 'Terjemahan halaman belum tersedia untuk halaman ini.');
       return;
     }
     const missing = translationsRefs.filter(ref => !translationCache.has(`${lang}:${ref}`));
@@ -727,6 +728,7 @@
     if (!Number.isInteger(next) || next < 1 || next > 604) return;
     hideWordTip();
     // Do not leave the previous page's translations under a page that is loading.
+    pageTranslationRefs = []; translationsRefs = [];
     if (translationsOn) {
       translationsList?.replaceChildren();
       if (translationsStatus) translationsStatus.textContent = copy('Loading translation…', 'Memuat terjemahan…');
@@ -743,9 +745,12 @@
     if (push) { history.pushState({page}, '', pageURL(page)); mushaf.scrollIntoView({block:'start'}); }
     const current = ++request;
     const pages = await Promise.all([loadMushaf(mushaf, page, current), ...(hasSecondPage() ? [loadMushaf(secondMushaf, page+1, current)] : [])]);
-    if (current === request && pages.every(Boolean)) {
+    if (current !== request) return;
+    if (pages.every(Boolean)) {
       const refs = pages.flat();
       await Promise.all([updatePageInfo(refs, current), renderPageTranslations(refs)]);
+    } else if (translationsOn && translationsStatus) {
+      translationsStatus.textContent = copy('Page translation is unavailable because the page did not load.', 'Terjemahan halaman tidak tersedia karena halaman gagal dimuat.');
     }
   }
   async function loadMushaf(target, pageNumber, current) {
@@ -975,9 +980,9 @@
   document.querySelector('[data-bookmark-verse]').addEventListener('click', async () => { if (selected && await saveBookmark(selected, selectedPage)) dialog.close(); });
   document.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
-  mushaf.addEventListener('touchstart', e => { if (e.touches.length === 1) start={x:e.touches[0].clientX,y:e.touches[0].clientY}; }, {passive:true});
-  mushaf.addEventListener('touchend', e => { if (!start || !e.changedTouches.length) return; const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y; start=null; if (Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.4) { blockClickUntil=Date.now()+500; loadPage(page+(dx>0?1:-1)); } }, {passive:true});
-  mushaf.addEventListener('touchcancel', () => { start=null; }, {passive:true});
+  spreadEl.addEventListener('touchstart', e => { if (e.touches.length === 1) start={x:e.touches[0].clientX,y:e.touches[0].clientY}; }, {passive:true});
+  spreadEl.addEventListener('touchend', e => { if (!start || !e.changedTouches.length) return; const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y; start=null; if (Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.4) { blockClickUntil=Date.now()+500; loadPage(page+(dx>0?pageStep():-pageStep())); } }, {passive:true});
+  spreadEl.addEventListener('touchcancel', () => { start=null; }, {passive:true});
   window.addEventListener('pagehide', () => { if (!account) savePosition(page); });
   window.addEventListener('scroll', hideWordTip, { passive: true });
   window.addEventListener('popstate', () => { const n=Number(new URL(location.href).searchParams.get('page') || 1); if (Number.isInteger(n) && n>=1 && n<=604) loadPage(n,false); });
