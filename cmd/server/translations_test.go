@@ -58,6 +58,25 @@ func TestAPITranslationsDefaultsToEnglishAndDeduplicates(t *testing.T) {
 	}
 }
 
+func TestAPITranslationsArabicFallsBackToEnglish(t *testing.T) {
+	s := newTestServer(t)
+	rr := httptest.NewRecorder()
+	s.handleAPITranslations(rr, httptest.NewRequest(http.MethodGet, "/api/translations?lang=ar&refs=1:1", nil))
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d; body %s", rr.Code, rr.Body.String())
+	}
+	var body struct {
+		Lang   string            `json:"lang"`
+		Verses []pageTranslation `json:"verses"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Lang != "en" || len(body.Verses) != 1 || body.Verses[0].Translation != "In the name of Allah" {
+		t.Fatalf("unexpected response: %+v", body)
+	}
+}
+
 func TestAPITranslationsRejectsInvalidRequests(t *testing.T) {
 	s := newTestServer(t)
 	tooMany := make([]string, maxTranslationRefs+1)
@@ -73,6 +92,7 @@ func TestAPITranslationsRejectsInvalidRequests(t *testing.T) {
 		{"invalid surah", http.MethodGet, "/api/translations?refs=0:1", http.StatusBadRequest},
 		{"unknown verse", http.MethodGet, "/api/translations?refs=1:999", http.StatusBadRequest},
 		{"too many", http.MethodGet, "/api/translations?refs=" + strings.Join(tooMany, ","), http.StatusBadRequest},
+		{"oversized", http.MethodGet, "/api/translations?refs=" + strings.Repeat("1:1,", 600), http.StatusBadRequest},
 		{"wrong method", http.MethodPost, "/api/translations?refs=1:1", http.StatusMethodNotAllowed},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

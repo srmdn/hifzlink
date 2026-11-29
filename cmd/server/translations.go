@@ -11,6 +11,9 @@ import (
 // far fewer verses than this, so the limit only protects the handler.
 const maxTranslationRefs = 100
 
+// maxTranslationQueryBytes rejects oversized ref lists before splitting them.
+const maxTranslationQueryBytes = 2000
+
 var translationRefPattern = regexp.MustCompile(`^[1-9]\d{0,2}:[1-9]\d{0,2}$`)
 
 type pageTranslation struct {
@@ -35,6 +38,10 @@ func (s *server) handleAPITranslations(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "refs required", http.StatusBadRequest)
 		return
 	}
+	if len(raw) > maxTranslationQueryBytes {
+		http.Error(w, "refs too long", http.StatusBadRequest)
+		return
+	}
 	refs := strings.Split(raw, ",")
 	if len(refs) > maxTranslationRefs {
 		http.Error(w, "too many refs", http.StatusBadRequest)
@@ -42,6 +49,9 @@ func (s *server) handleAPITranslations(w http.ResponseWriter, r *http.Request) {
 	}
 
 	lang := pageLang(r)
+	if lang == "ar" {
+		lang = "en"
+	}
 	seen := make(map[string]bool, len(refs))
 	verses := make([]pageTranslation, 0, len(refs))
 	for _, rawRef := range refs {
@@ -72,5 +82,6 @@ func (s *server) handleAPITranslations(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	w.Header().Set("Cache-Control", "public, max-age=86400")
 	writeJSON(w, http.StatusOK, map[string]any{"lang": lang, "verses": verses})
 }
