@@ -53,9 +53,10 @@
   const markToggle = dialog.querySelector('[data-mark-toggle]');
   const wordCard = document.querySelector('[data-word-card]');
   const wordColorButtons = [...wordCard.querySelectorAll('[data-word-color]')];
+  const wordStyleButtons = [...wordCard.querySelectorAll('[data-word-style]')];
   const pencilWordText = new Map();
   const wordMeaningCache = new Map();
-  let wordKey = null, wordTipTimer = null;
+  let wordKey = null, wordTipTimer = null, wordStyle = 'underline';
   const verseForWord = key => key.split(':').slice(0, 2).join(':');
   const paintFor = color => pencilPalette[color] || pencilInk;
   const pencilStyleOK = style => pencilStyles.includes(style);
@@ -74,6 +75,7 @@
   }
   function renderWordCard() {
     const mark = wordKey ? pencilMark(wordKey) : {marked:false, color:'ink'};
+    wordStyleButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.wordStyle === wordStyle)));
     wordColorButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.wordColor === (mark.marked ? mark.color : 'none'))));
   }
   function setVerseMark(verse, marked, style, color) {
@@ -86,9 +88,10 @@
   }
   function setWordMark(key, color) {
     const none = !color || color === 'none';
+    const style = wordStyle;
     writePencilChange(state => {
-      state.overrides.set(key, {marked:!none, style:'underline', color: none ? 'ink' : color});
-      return {kind:'word', value:key, marked:!none, style:'underline', color: none ? 'ink' : color};
+      state.overrides.set(key, {marked:!none, style, color: none ? 'ink' : color});
+      return {kind:'word', value:key, marked:!none, style, color: none ? 'ink' : color};
     });
     renderWordCard();
   }
@@ -126,6 +129,8 @@
     const verse = verseForWord(key), position = Number(key.split(':')[2]);
     wordKey = key;
     hideWordTip();
+    const existing = pencilMark(key);
+    wordStyle = existing.marked ? existing.style : pencilStyle;
     const meaning = document.querySelector('[data-word-meaning]');
     document.querySelector('[data-word-text]').textContent = pencilWordText.get(key) || copy('Word', 'Kata');
     document.querySelector('[data-word-meta]').textContent = `${copy('Verse', 'Ayat')} ${verse}`;
@@ -898,6 +903,11 @@
     renderMarkControls();
   });
   wordColorButtons.forEach(button => button.addEventListener('click', () => { if (wordKey) setWordMark(wordKey, button.dataset.wordColor); }));
+  wordStyleButtons.forEach(button => button.addEventListener('click', () => {
+    wordStyle = button.dataset.wordStyle;
+    if (wordKey && pencilMark(wordKey).marked) setWordMark(wordKey, pencilMark(wordKey).color);
+    else renderWordCard();
+  }));
   document.querySelector('[data-close-word-card]')?.addEventListener('click', () => wordCard.close());
   wordCard?.addEventListener('click', event => { if (event.target === wordCard) wordCard.close(); });
   try {

@@ -14,8 +14,8 @@ The format is inspired by Keep a Changelog.
   Foundation Content API and are shown when that integration is configured.
 - Added marks to the Quran reader that follow the reference interaction: the
   verse popup marks the whole verse as an underline or a coloured highlight,
-  holding a word opens its card for a coloured word underline, and tapping
-  anything else still opens the verse popup. There is no separate pencil mode.
+  holding a word opens its card with the same underline or highlight choice
+  plus a colour, and tapping anything else still opens the verse popup. There is no separate pencil mode.
   Guest marks are saved in the browser, and signed-in marks are added to the
   account once per browser; marks are never removed by that import. Tiny
   per-account local caches keep unsent marks and retry them after a failed
