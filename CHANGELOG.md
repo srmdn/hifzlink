@@ -8,13 +8,14 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
-- Added pencil mode in the Quran reader for word and verse underlines. Guest
-  marks are saved in the browser, and signed-in marks are added to the account
-  once per browser; marks are never removed by that import. Tiny per-account
-  local caches keep unsent marks and retry them after a failed connection.
-  Pencil mode itself is remembered per account and browser across reloads.
-  Marks can be plain underlines or coloured highlights, and every mark keeps
-  its style and colour in the browser and in the account.
+- Added marks to the Quran reader that follow the reference interaction: the
+  verse popup marks the whole verse as an underline or a coloured highlight,
+  holding a word opens its card for a coloured word underline, and tapping
+  anything else still opens the verse popup. There is no separate pencil mode.
+  Guest marks are saved in the browser, and signed-in marks are added to the
+  account once per browser; marks are never removed by that import. Tiny
+  per-account local caches keep unsent marks and retry them after a failed
+  connection, and every mark keeps its style and colour.
 - Added juz and page details to the reader verse popup, plus recitation
   controls for 3x, 5x, 10x, or endless repeats, an ayah range, an optional
   pause to imitate, and a highlight on the verse being played.

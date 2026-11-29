@@ -7,15 +7,12 @@
 .mushaf-verse:focus { outline: none; }
 .mushaf-verse:focus-visible { fill-opacity: .22; stroke: #175d4e; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .reader-pencil-status { margin: 4px 0 8px; text-align: center; font-size: 12px; color: #566d61; }
-.reader-main[data-pencil="true"] [data-open-reader-menu], .reader-menu [data-pencil-toggle][aria-pressed="true"] { background: #e6f1e9; border-color: #86ad98; }
 .pencil-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .pencil-line { stroke: #58615c; stroke-width: 2; stroke-opacity: .72; stroke-linecap: round; pointer-events: none; }
 .pencil-hit { fill: transparent; stroke: transparent; cursor: pointer; pointer-events: all; }
 .pencil-hit:focus { outline: none; }
 .pencil-hit:hover, .pencil-hit:focus-visible { fill: #175d4e22; stroke: #175d4e; }
 .pencil-hit:focus-visible { stroke-width: 2; vector-effect: non-scaling-stroke; }
-.reader-main:not([data-pencil="true"]) .pencil-hit { visibility: hidden; pointer-events: none; }
-.reader-main[data-pencil="true"] .mushaf-verse { visibility: hidden; pointer-events: none; }
 .mushaf-verse.is-bookmarked { fill-opacity:.16; }
 /* Reader layout follows the approved desktop study, while preserving space on mobile. */
 .reader-toolbar{align-items:center}.reader-location{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.reader-location>label,.reader-page-form label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#6c8174}.reader-location select{max-width:190px;padding:8px;border:1px solid #cedbd1;border-radius:6px;background:#fff;color:#20332d}.reader-juz{font-size:12px;color:#175d4e;background:#e9f2ec;border-radius:5px;padding:8px 10px}.reader-layout{display:flex;justify-content:center}.reader-page-wrap{width:min(100%,840px)}.reader-dialog-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.reader-dialog-actions button,.reader-dialog-actions a{text-align:center}.reader-dialog-actions a{grid-column:1/-1;background:#eaf3ed;border-color:#d5e6d9}.reader-dialog audio{max-width:100%}.mushaf-verse.is-bookmarked{fill-opacity:.16}@media(max-width:650px){.reader-layout{display:block}.reader-page-wrap{width:100%}.reader-location select{max-width:155px}.reader-toolbar{gap:12px}.reader-tools{width:100%}.reader-dialog-actions{grid-template-columns:1fr}.reader-dialog-actions a{grid-column:auto}}
@@ -45,21 +42,16 @@
 .reader-dialog-meta { margin: 2px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6c8174; }
 
 /* Pencil style picker and highlighter layer follow the approved reader menu. */
-.reader-menu .reader-pencil-styles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
-.reader-menu .reader-pencil-styles[hidden] { display: none; }
-.reader-pencil-label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6c8174; }
-.reader-menu .reader-pencil-styles > button { padding: 6px 10px; font-size: 12px; }
-.reader-menu .reader-pencil-styles > button[aria-pressed="true"] { background: #e6f1e9; border-color: #86ad98; }
 .reader-pencil-colors { display: inline-flex; gap: 6px; }
-/* The menu's own button rule is more specific, so swatches carry their own prefix. */
-.reader-menu .reader-pencil-colors button[data-pencil-color] { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid #dfe7e1; background: currentColor; }
-.reader-menu .reader-pencil-colors button[data-pencil-color="ink"] { color: #58615c; }
-.reader-menu .reader-pencil-colors button[data-pencil-color="yellow"] { color: #e3c34a; }
-.reader-menu .reader-pencil-colors button[data-pencil-color="green"] { color: #4f9d69; }
-.reader-menu .reader-pencil-colors button[data-pencil-color="blue"] { color: #4a7fb5; }
-.reader-menu .reader-pencil-colors button[data-pencil-color="pink"] { color: #c76a9a; }
-.reader-menu .reader-pencil-colors button[data-pencil-color="purple"] { color: #8a6fb0; }
-.reader-menu .reader-pencil-colors button[data-pencil-color][aria-pressed="true"] { border-color: #175d4e; box-shadow: 0 0 0 2px #175d4e26; }
+/* Swatches live in the verse popup and the word card, so they carry their own colour rules. */
+.reader-dialog .reader-pencil-colors button[data-mark-color], .reader-dialog .reader-pencil-colors button[data-word-color] { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid #dfe7e1; background: currentColor; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="ink"], .reader-dialog .reader-pencil-colors button[data-word-color="ink"] { color: #58615c; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="yellow"], .reader-dialog .reader-pencil-colors button[data-word-color="yellow"] { color: #e3c34a; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="green"], .reader-dialog .reader-pencil-colors button[data-word-color="green"] { color: #4f9d69; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="blue"], .reader-dialog .reader-pencil-colors button[data-word-color="blue"] { color: #4a7fb5; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="pink"], .reader-dialog .reader-pencil-colors button[data-word-color="pink"] { color: #c76a9a; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="purple"], .reader-dialog .reader-pencil-colors button[data-word-color="purple"] { color: #8a6fb0; }
+.reader-dialog .reader-pencil-colors button[data-mark-color][aria-pressed="true"], .reader-dialog .reader-pencil-colors button[data-word-color][aria-pressed="true"] { border-color: #175d4e; box-shadow: 0 0 0 2px #175d4e26; }
 .pencil-highlight { opacity: .34; pointer-events: none; }
 
 /* Recitation options follow the reference: repeat counts, ayah range, and an imitation pause. */
@@ -72,3 +64,10 @@
 .reader-audio-range { display: inline-flex; align-items: center; gap: 6px; }
 .reader-audio-range [data-audio-end] { min-width: 2ch; text-align: center; font-weight: 700; color: #20332d; }
 .mushaf-verse.is-playing { fill-opacity: .28; }
+
+/* Marking lives in the verse popup; holding a word opens its card. */
+.reader-mark-controls, .reader-word-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.reader-dialog .reader-mark-controls button, .reader-dialog .reader-word-marks > button { border: 1px solid #cbdad0; background: #fff; border-radius: 6px; padding: 5px 9px; color: #175d4e; font-size: 12px; font-weight: 700; cursor: pointer; }
+.reader-dialog .reader-mark-controls button[aria-pressed="true"], .reader-dialog .reader-word-marks > button[aria-pressed="true"] { background: #e6f1e9; border-color: #86ad98; }
+.reader-word-meta { margin: 2px 0 0; font-size: 12px; color: #6c8174; }
+.reader-word-card [data-word-text] { font-size: 30px; line-height: 1.6; }

@@ -22,7 +22,6 @@
   const pencilPendingKey = accountScope ? `hifzlink.pencil-pending.v1:${accountScope}` : '';
   const accountPendingKey = accountScope ? `hifzlink.reader-pending.v1:${accountScope}` : '';
   const pencilEdition = 'hafs-kfgqpc-1441';
-  const pencilModeKey = `hifzlink.pencil-mode.v1${accountScope ? ':' + accountScope : ''}`;
   const pencilStyleKey = `hifzlink.pencil-style.v1${accountScope ? ':' + accountScope : ''}`;
   const menu = document.querySelector('[data-reader-menu]');
   const account = root.dataset.readerAccount === 'true';
@@ -35,7 +34,6 @@
   let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, spread = false, preferredSurah = null;
   let audioRepeat = 1, audioEnd = 0, audioPause = false, audioRun = null;
   const audioCache = new Map();
-  let pencilMode = false;
   const pencilStyles = ['underline', 'highlight'], pencilColors = ['ink', 'yellow', 'green', 'blue', 'pink', 'purple'];
   const pencilInk = {stroke:'#58615c', fill:'#9aa4a0'};
   const pencilPalette = {
@@ -49,11 +47,14 @@
   const pencilVerses = new Map(), pencilOverrides = new Map(), pencilVisuals = new Map();
   let pencilQueue = Promise.resolve(), pencilStorageProblem = false;
   const toolsButton = root.querySelector('[data-open-reader-menu]');
-  const pencilToggle = menu.querySelector('[data-pencil-toggle]');
   const pencilStatus = root.querySelector('[data-pencil-status]');
-  const pencilStyleRow = menu.querySelector('[data-pencil-styles]');
-  const pencilStyleButtons = [...menu.querySelectorAll('[data-pencil-style]')];
-  const pencilColorButtons = [...menu.querySelectorAll('[data-pencil-color]')];
+  const markStyleButtons = [...dialog.querySelectorAll('[data-mark-style]')];
+  const markColorButtons = [...dialog.querySelectorAll('[data-mark-color]')];
+  const markToggle = dialog.querySelector('[data-mark-toggle]');
+  const wordCard = document.querySelector('[data-word-card]');
+  const wordColorButtons = [...wordCard.querySelectorAll('[data-word-color]')];
+  const pencilWordText = new Map();
+  let wordKey = null;
   const verseForWord = key => key.split(':').slice(0, 2).join(':');
   const paintFor = color => pencilPalette[color] || pencilInk;
   const pencilStyleOK = style => pencilStyles.includes(style);
@@ -63,7 +64,40 @@
     const verse = pencilVerses.get(verseForWord(key));
     return verse ? {marked:true, style:verse.style, color:verse.color} : {marked:false, style:'underline', color:'ink'};
   }
-  const pencilVerseMarked = verse => pencilVerses.has(verse) && !Array.from(pencilOverrides).some(([key, value]) => verseForWord(key) === verse && !value.marked);
+  function renderMarkControls() {
+    const mark = selected ? pencilVerses.get(selected) : null;
+    const style = mark ? mark.style : pencilStyle, color = mark ? mark.color : pencilColor;
+    markStyleButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.markStyle === style)));
+    markColorButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.markColor === color)));
+    if (markToggle) markToggle.textContent = mark ? copy('Remove mark', 'Hapus tanda') : copy('Mark verse', 'Tandai ayat');
+  }
+  function renderWordCard() {
+    const mark = wordKey ? pencilMark(wordKey) : {marked:false, color:'ink'};
+    wordColorButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.wordColor === (mark.marked ? mark.color : 'none'))));
+  }
+  function setVerseMark(verse, marked, style, color) {
+    writePencilChange(state => {
+      if (marked) state.verses.set(verse, {style, color});
+      else state.verses.delete(verse);
+      for (const key of state.overrides.keys()) if (verseForWord(key) === verse) state.overrides.delete(key);
+      return {kind:'verse', value:verse, marked, style, color};
+    });
+  }
+  function setWordMark(key, color) {
+    const none = !color || color === 'none';
+    writePencilChange(state => {
+      state.overrides.set(key, {marked:!none, style:'underline', color: none ? 'ink' : color});
+      return {kind:'word', value:key, marked:!none, style:'underline', color: none ? 'ink' : color};
+    });
+    renderWordCard();
+  }
+  function openWordCard(key) {
+    wordKey = key;
+    document.querySelector('[data-word-text]').textContent = pencilWordText.get(key) || copy('Word', 'Kata');
+    document.querySelector('[data-word-meta]').textContent = `${copy('Verse', 'Ayat')} ${verseForWord(key)}`;
+    renderWordCard();
+    if (!wordCard.open) wordCard.showModal();
+  }
   function paintPencilVisual(key) {
     const visual = pencilVisuals.get(key);
     if (!visual) return;
@@ -74,42 +108,22 @@
     visual.highlight.setAttribute('fill', paint.fill);
   }
   function updatePencil() {
-    root.querySelectorAll('.pencil-word').forEach(hit => {
-      hit.setAttribute('aria-pressed', String(pencilMark(hit.dataset.key).marked));
-      paintPencilVisual(hit.dataset.key);
-    });
-    root.querySelectorAll('.pencil-verse').forEach(hit => hit.setAttribute('aria-pressed', String(pencilVerseMarked(hit.dataset.verse))));
+    root.querySelectorAll('.pencil-word').forEach(hit => paintPencilVisual(hit.dataset.key));
+    renderMarkControls();
+    renderWordCard();
   }
-  function renderPencilStyle() {
-    pencilStyleButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pencilStyle === pencilStyle)));
-    pencilColorButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pencilColor === pencilColor)));
-  }
+  function renderPencilStyle() { renderMarkControls(); }
   function storePencilStyle() {
     try { localStorage.setItem(pencilStyleKey, JSON.stringify({style:pencilStyle, color:pencilColor})); } catch (_) { /* Style still applies for this page. */ }
   }
   function setPencilStyle(style, color) {
     if (pencilStyleOK(style)) pencilStyle = style;
     if (pencilColors.includes(color)) pencilColor = color;
-    renderPencilStyle();
     storePencilStyle();
+    if (selected && pencilVerses.has(selected)) setVerseMark(selected, true, pencilStyle, pencilColor);
+    renderMarkControls();
   }
   function pencilNotice(message) { pencilStatus.hidden = !message; pencilStatus.textContent = message || ''; }
-  function storePencilMode(on) {
-    try { localStorage.setItem(pencilModeKey, on ? 'on' : 'off'); } catch (_) { /* The mode still works for this page. */ }
-  }
-  function setPencilMode(on) {
-    pencilMode = on;
-    root.dataset.pencil = String(on);
-    pencilToggle.setAttribute('aria-pressed', String(on));
-    pencilToggle.textContent = on ? copy('Pencil mode: on', 'Mode pensil: aktif') : copy('Pencil mode: off', 'Mode pensil: mati');
-    toolsButton.textContent = on ? copy('Tools · Pencil on', 'Alat · Pensil aktif') : copy('Tools', 'Alat');
-    pencilNotice(pencilStorageProblem ? pencilError() : on ? pencilHelp() : '');
-    if (pencilStyleRow) pencilStyleRow.hidden = !on;
-    if (on) refreshPencilLayers(true);
-  }
-  const pencilHelp = () => account
-    ? copy('Pencil mode: tap a word or verse number. Marks sync to this account; marks already in this browser were kept.', 'Mode pensil: ketuk kata atau nomor ayat. Tanda disinkronkan ke akun ini; tanda yang sudah ada di browser ini dipertahankan.')
-    : copy('Pencil mode: tap a word or verse number. Marks are saved in this browser.', 'Mode pensil: ketuk kata atau nomor ayat. Tanda tersimpan di browser ini.');
   const pencilError = () => copy('Pencil marks could not be saved or read. Check browser storage and try again; existing marks have not been overwritten.', 'Tanda pensil tidak dapat disimpan atau dibaca. Periksa penyimpanan browser dan coba lagi; tanda yang ada tidak ditimpa.');
   const pencilPendingError = () => copy('Pencil marks are saved on this device but not yet in your account. They will be sent again when the connection works.', 'Tanda pensil tersimpan di perangkat ini tetapi belum masuk akun. Akan dicoba lagi saat koneksi pulih.');
   const pencilAccountError = () => copy('Pencil marks from your account could not be loaded. Marks on this device are kept; try again when the connection works.', 'Tanda pensil dari akun tidak dapat dimuat. Tanda di perangkat ini tetap ada; coba lagi saat koneksi pulih.');
@@ -166,7 +180,7 @@
     try { localStorage.setItem(pencilKey, pencilJSON(state)); } catch (_) { pencilStorageProblem = true; pencilNotice(pencilError()); }
   }
   function refreshPencilFromStorage() {
-    try { applyPencil(readPencil()); pencilStorageProblem = false; pencilNotice(pencilMode ? pencilHelp() : ''); return true; }
+    try { applyPencil(readPencil()); pencilStorageProblem = false; pencilNotice(''); return true; }
     catch (_) { pencilStorageProblem = true; pencilNotice(pencilError()); return false; }
   }
   function readPencilPending() {
@@ -194,7 +208,6 @@
       await accountRequest('pencil_set', fields);
       const list = readPencilPending(), kept = list.filter(item => !sameMark(item, mark));
       if (kept.length !== list.length) writePencilPending(kept);
-      if (pencilMode) pencilNotice(pencilHelp());
       return true;
     } catch (_) {
       queuePencilPending(mark);
@@ -213,7 +226,7 @@
         const state = readPencil();
         posted = change(state) || null;
         localStorage.setItem(pencilKey, pencilJSON(state));
-        applyPencil(state); pencilStorageProblem = false; pencilNotice(pencilMode ? pencilHelp() : '');
+        applyPencil(state); pencilStorageProblem = false; pencilNotice('');
       };
       if (navigator.locks?.request) await navigator.locks.request(pencilKey, commit);
       else commit();
@@ -222,34 +235,36 @@
     const task = pencilQueue.then(operation);
     pencilQueue = task.catch(() => { pencilStorageProblem = true; pencilNotice(pencilError()); });
   }
-  const sameStyle = (mark, style, color) => mark.style === style && mark.color === color;
-  function togglePencilWord(key) {
-    writePencilChange(state => {
-      const verse = verseForWord(key), inherited = state.verses.get(verse), override = state.overrides.get(key);
-      const marked = override ? override.marked : Boolean(inherited);
-      const currentStyle = override ? override : inherited;
-      // Tapping a mark made with a different style restyles it; tapping the same
-      // style clears it again.
-      const restyle = marked && currentStyle && !sameStyle(currentStyle, pencilStyle, pencilColor);
-      const next = marked ? (restyle ? true : false) : true;
-      if (next === Boolean(inherited) && (!inherited || sameStyle(inherited, pencilStyle, pencilColor))) state.overrides.delete(key);
-      else state.overrides.set(key, {marked:next, style:pencilStyle, color:pencilColor});
-      return {kind:'word', value:key, marked:next, style:pencilStyle, color:pencilColor};
-    });
-  }
-  function togglePencilVerse(verse) {
-    writePencilChange(state => {
-      const existing = state.verses.get(verse);
-      const complete = existing && !Array.from(state.overrides).some(([key, mark]) => verseForWord(key) === verse && !mark.marked);
-      const restyle = complete && !sameStyle(existing, pencilStyle, pencilColor);
-      if (complete && !restyle) state.verses.delete(verse); else state.verses.set(verse, {style:pencilStyle, color:pencilColor});
-      for (const key of state.overrides.keys()) if (verseForWord(key) === verse) state.overrides.delete(key);
-      return {kind:'verse', value:verse, marked:restyle || !complete, style:pencilStyle, color:pencilColor};
-    });
-  }
   function activateHit(hit, action) {
     hit.addEventListener('click', () => { if (Date.now() >= blockClickUntil) action(); });
     hit.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); } });
+  }
+  // Tapping a word opens its verse popup; holding it opens the word card, like
+  // the reference reader. Marking lives in the popup or the card, never in a
+  // separate reading mode.
+  function bindPencilWord(hit, key, pageNumber) {
+    const [surah, ayah] = key.split(':').map(Number);
+    let timer = null, held = false;
+    const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    hit.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      held = false;
+      cancel();
+      timer = setTimeout(() => { timer = null; held = true; openWordCard(key); }, 550);
+    });
+    for (const type of ['pointerup', 'pointerleave', 'pointercancel', 'pointermove']) hit.addEventListener(type, cancel);
+    hit.addEventListener('click', () => {
+      if (held) { held = false; return; }
+      if (Date.now() < blockClickUntil) return;
+      openVerse(surah, ayah, pageNumber);
+    });
+    hit.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      // Shift+Enter reaches the word card for keyboard users.
+      if (event.shiftKey) openWordCard(key);
+      else openVerse(surah, ayah, pageNumber);
+    });
   }
   async function loadPencil(target, pageNumber, current) {
     if (target.querySelector('.pencil-overlay') || target.dataset.pencilLoading === String(current)) return;
@@ -283,8 +298,9 @@
         const highlight = make('rect', {x:x0,y:y0,width:x1-x0,height:y1-y0,class:'pencil-highlight',visibility:'hidden'});
         group.append(line,highlight); marks.append(group);
         pencilVisuals.set(word.word_key, {line, highlight});
-        const hit = make('rect', {x:x0,y:y0,width:x1-x0,height:y1-y0,tabindex:'0',role:'button','aria-label':`${copy('Mark word','Tandai kata')} ${word.word_key}`,'aria-pressed':'false',class:'pencil-hit pencil-word','data-key':word.word_key});
-        activateHit(hit, () => togglePencilWord(word.word_key)); hits.append(hit);
+        pencilWordText.set(word.word_key, word.qpc || word.rasm_imlai || '');
+        const hit = make('rect', {x:x0,y:y0,width:x1-x0,height:y1-y0,tabindex:'0',role:'button','aria-label':`${copy('Open verse','Buka ayat')} ${verseForWord(word.word_key)}`,class:'pencil-hit pencil-word','data-key':word.word_key});
+        bindPencilWord(hit, word.word_key, pageNumber); hits.append(hit);
       }
       target.append(layer);
       const markerRefs = new Set();
@@ -302,23 +318,20 @@
         parent.append(shape); layer.append(wrapper);
         const bounds = wrapper.getBBox(); wrapper.remove();
         if (![bounds.x,bounds.y,bounds.width,bounds.height].every(Number.isFinite) || bounds.width <= 0 || bounds.height <= 0) throw new Error('Invalid marker bounds');
-        const hit = make('rect', {x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,tabindex:'0',role:'button','aria-label':`${copy('Mark verse','Tandai ayat')} ${verse}`,'aria-pressed':'false',class:'pencil-hit pencil-verse','data-verse':verse});
-        activateHit(hit, () => togglePencilVerse(verse)); hits.append(hit); markerRefs.add(verse);
+        const hit = make('rect', {x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,tabindex:'0',role:'button','aria-label':`${copy('Open verse','Buka ayat')} ${verse}`,class:'pencil-hit pencil-verse','data-verse':verse});
+        activateHit(hit, () => { const [surah, ayah] = verse.split(':').map(Number); openVerse(surah, ayah, pageNumber); }); hits.append(hit); markerRefs.add(verse);
       }
       if (markerRefs.size !== refs.size || [...refs].some(ref => !markerRefs.has(ref))) throw new Error('Missing verse marker');
       updatePencil();
     } catch (_) {
       if (current === request && target.dataset.readerPage === String(pageNumber)) {
         target.querySelector('.pencil-overlay')?.remove();
-        pencilNotice(pencilMode
-          ? copy('Pencil marks could not load. Turn pencil mode off to read, then try again.', 'Tanda pensil tidak dapat dimuat. Matikan mode pensil untuk membaca, lalu coba lagi.')
-          : copy('Pencil marks could not load on this page. Turn pencil mode on to retry.', 'Tanda pensil tidak dapat dimuat di halaman ini. Aktifkan mode pensil untuk mencoba lagi.'));
+        pencilNotice(copy('Marks could not load on this page. Try again.', 'Tanda tidak dapat dimuat di halaman ini. Coba lagi.'));
       }
     } finally { if (target.dataset.pencilLoading === String(current)) delete target.dataset.pencilLoading; }
   }
   // Load the pencil layer on visible pages that do not have one yet.
-  function refreshPencilLayers(force = false) {
-    if (!force && !pencilVerses.size && !Array.from(pencilOverrides.values()).some(mark => mark.marked)) return;
+  function refreshPencilLayers() {
     for (const target of [mushaf, secondMushaf]) {
       if (target.hidden) continue;
       const n = Number(target.dataset.readerPage);
@@ -596,7 +609,7 @@
       const image = document.createElement('img'); image.src = assetURL(pageNumber); image.alt = `${copy('Madinah Mushaf, page','Mushaf Madinah, halaman')} ${pageNumber}`;
       image.addEventListener('error', () => { if (current === request) showLoadError(target); });
       target.replaceChildren(image,overlay); target.dataset.readerPage = String(pageNumber); target.setAttribute('aria-busy','false');
-      if (pencilMode || pencilVerses.size || Array.from(pencilOverrides.values()).some(mark => mark.marked)) loadPencil(target, pageNumber, current);
+      loadPencil(target, pageNumber, current);
       return pageRefs;
     } catch (_) { if (current === request) showLoadError(target); }
   }
@@ -632,6 +645,7 @@
     audioEnd = ayah;
     document.querySelector('[data-audio-status]').textContent = '';
     renderAudioOptions();
+    renderMarkControls();
     document.querySelector('#verse-title').textContent = ref;
     document.querySelector('[data-verse-text]').textContent = '';
     document.querySelector('[data-verse-translation]').textContent = '';
@@ -784,11 +798,6 @@
   root.querySelectorAll('[data-layout]').forEach(button => button.addEventListener('click', () => { spread = button.dataset.layout === '2'; loadPage(page, false); }));
   spreadViewport.addEventListener('change', () => { if (spread) loadPage(page,false); });
   toolsButton.addEventListener('click', () => { menu.showModal(); renderMenu(); });
-  pencilToggle.addEventListener('click', () => {
-    setPencilMode(!pencilMode);
-    storePencilMode(pencilMode);
-    menu.close();
-  });
   menu.querySelector('[data-close-reader-menu]').addEventListener('click', () => menu.close());
   menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });
   menu.querySelector('[data-add-page]').addEventListener('click', async () => { if (await saveBookmark(null)) renderMenu(); });
@@ -802,10 +811,6 @@
   window.addEventListener('pagehide', () => { if (!account) savePosition(page); });
   window.addEventListener('popstate', () => { const n=Number(new URL(location.href).searchParams.get('page') || 1); if (Number.isInteger(n) && n>=1 && n<=604) loadPage(n,false); });
   window.addEventListener('storage', event => {
-    if (event.key === pencilModeKey && event.newValue !== null) {
-      setPencilMode(event.newValue === 'on');
-      return;
-    }
     if (event.key !== pencilKey && event.key !== null) return;
     if (!refreshPencilFromStorage()) return;
     refreshPencilLayers();
@@ -817,15 +822,21 @@
       .then(() => refreshAccount())
       .catch(() => { /* The next reload retries the queued writes. */ });
   });
-  pencilStyleButtons.forEach(button => button.addEventListener('click', () => setPencilStyle(button.dataset.pencilStyle, pencilColor)));
-  pencilColorButtons.forEach(button => button.addEventListener('click', () => setPencilStyle(pencilStyle, button.dataset.pencilColor)));
+  markStyleButtons.forEach(button => button.addEventListener('click', () => setPencilStyle(button.dataset.markStyle, pencilColor)));
+  markColorButtons.forEach(button => button.addEventListener('click', () => setPencilStyle(pencilStyle, button.dataset.markColor)));
+  markToggle?.addEventListener('click', () => {
+    if (!selected) return;
+    setVerseMark(selected, !pencilVerses.has(selected), pencilStyle, pencilColor);
+    renderMarkControls();
+  });
+  wordColorButtons.forEach(button => button.addEventListener('click', () => { if (wordKey) setWordMark(wordKey, button.dataset.wordColor); }));
+  document.querySelector('[data-close-word-card]')?.addEventListener('click', () => wordCard.close());
+  wordCard?.addEventListener('click', event => { if (event.target === wordCard) wordCard.close(); });
   try {
     const saved = JSON.parse(localStorage.getItem(pencilStyleKey));
     if (saved && pencilStyleOK(saved.style) && pencilColors.includes(saved.color)) { pencilStyle = saved.style; pencilColor = saved.color; }
   } catch (_) { /* Keep the plain pencil default. */ }
   renderPencilStyle();
-  try { setPencilMode(localStorage.getItem(pencilModeKey) === 'on'); }
-  catch (_) { setPencilMode(false); }
   refreshPencilFromStorage();
   loadPage(page,false);
 })();
