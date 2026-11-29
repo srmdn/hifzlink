@@ -8,6 +8,8 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- Added pencil mode in the Quran reader for word and verse underlines, saved
+  in the browser. Pencil marks do not yet sync to an account.
 - Added a reader menu for page and verse bookmarks and the last reading position,
   with browser storage for guests and account synchronization after sign-in.
 

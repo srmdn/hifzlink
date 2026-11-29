@@ -36,6 +36,14 @@ verse-region metadata:
 - https://github.com/quran-ws/quran-svg/blob/main/NOTICE.md
 - https://quran.ws/docs/reference/quran-svg/
 
+The reader's trial pencil mode also loads word and verse-marker geometry from
+Quran SVG Elements v2.0.0. Quran.ws licenses its decomposition and indexes
+under CC BY 4.0, with a waiver for use inside a product; the KFGQPC artwork
+retains its own terms. See the versioned source and its license:
+
+- https://github.com/quran-ws/quran-svg-elements/tree/v2.0.0
+- https://github.com/quran-ws/quran-svg-elements/blob/v2.0.0/LICENSE
+
 The surah-to-start-page index is derived from `quran-ws/quran-svg` revision
 `b91d39e`, `mushafs/hafs/kfqc/json/surah.json`; the reader uses it only for
 navigation within the same Hafs Madinah edition.

@@ -15,14 +15,148 @@
   const bookmarkKey = 'hifzlink.reading-bookmark.v1';
   const bookmarksKey = 'hifzlink.reading-bookmarks.v2';
   const positionKey = 'hifzlink.reading-position.v1';
+  const pencilKey = 'hifzlink.pencil-marks.hafs-kfgqpc-1441.v1';
   const menu = document.querySelector('[data-reader-menu]');
   const account = root.dataset.readerAccount === 'true';
   let accountBookmarks = [], accountQueue = Promise.resolve(), accountReady = null;
   const pad = n => String(n).padStart(3, '0');
   const assetURL = n => `https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/${pad(n)}.svg`;
+  const pencilBase = 'https://cdn.quran.ws/svg/elements/v2.0.0/words/';
   const pageURL = n => `/quran?page=${n}&lang=${encodeURIComponent(root.dataset.lang)}`;
   const make = (name, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', name); for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value); return el; };
   let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, spread = false, preferredSurah = null;
+  let pencilMode = false;
+  const pencilVerses = new Set(), pencilOverrides = new Map();
+  let pencilQueue = Promise.resolve(), pencilStorageProblem = false;
+  const toolsButton = root.querySelector('[data-open-reader-menu]');
+  const pencilToggle = menu.querySelector('[data-pencil-toggle]');
+  const pencilStatus = root.querySelector('[data-pencil-status]');
+  const verseForWord = key => key.split(':').slice(0, 2).join(':');
+  const pencilMarked = key => pencilOverrides.has(key) ? pencilOverrides.get(key) : pencilVerses.has(verseForWord(key));
+  const pencilVerseMarked = verse => pencilVerses.has(verse) && !Array.from(pencilOverrides).some(([key, value]) => verseForWord(key) === verse && !value);
+  function updatePencil() {
+    root.querySelectorAll('.pencil-word').forEach(hit => {
+      const marked = pencilMarked(hit.dataset.key);
+      hit.setAttribute('aria-pressed', String(marked));
+      const line = hit.parentNode.previousSibling.querySelector(`[data-key="${hit.dataset.key}"]`);
+      if (line) line.setAttribute('visibility', marked ? 'visible' : 'hidden');
+    });
+    root.querySelectorAll('.pencil-verse').forEach(hit => hit.setAttribute('aria-pressed', String(pencilVerseMarked(hit.dataset.verse))));
+  }
+  function pencilNotice(message) { pencilStatus.hidden = !message; pencilStatus.textContent = message || ''; }
+  const pencilHelp = () => copy('Pencil mode: tap a word or verse number. Marks are saved in this browser.', 'Mode pensil: ketuk kata atau nomor ayat. Tanda tersimpan di browser ini.');
+  const pencilError = () => copy('Pencil marks could not be saved or read. Check browser storage and try again; existing marks have not been overwritten.', 'Tanda pensil tidak dapat disimpan atau dibaca. Periksa penyimpanan browser dan coba lagi; tanda yang ada tidak ditimpa.');
+  function readPencil() {
+    const raw = localStorage.getItem(pencilKey);
+    if (raw === null) return {verses:new Set(), overrides:new Map()};
+    const data = JSON.parse(raw);
+    const verseKey = /^[1-9]\d{0,2}:[1-9]\d{0,2}$/;
+    const wordKey = /^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,2}$/;
+    if (!data || data.version !== 1 || data.edition !== 'hafs-kfgqpc-1441' || !Array.isArray(data.verses) || !Array.isArray(data.overrides) || !data.verses.every(v => typeof v === 'string' && verseKey.test(v)) || !data.overrides.every(item => Array.isArray(item) && item.length === 2 && typeof item[0] === 'string' && wordKey.test(item[0]) && typeof item[1] === 'boolean') || new Set(data.verses).size !== data.verses.length || new Set(data.overrides.map(item => item[0])).size !== data.overrides.length) throw new Error('Invalid pencil marks');
+    return {verses:new Set(data.verses), overrides:new Map(data.overrides)};
+  }
+  function applyPencil(state) {
+    pencilVerses.clear(); state.verses.forEach(verse => pencilVerses.add(verse));
+    pencilOverrides.clear(); state.overrides.forEach((value, key) => pencilOverrides.set(key, value));
+    updatePencil();
+  }
+  function refreshPencilFromStorage() {
+    try { applyPencil(readPencil()); pencilStorageProblem = false; pencilNotice(pencilMode ? pencilHelp() : ''); return true; }
+    catch (_) { pencilStorageProblem = true; pencilNotice(pencilError()); return false; }
+  }
+  function writePencilChange(change) {
+    const operation = async () => {
+      const commit = () => {
+        const state = readPencil();
+        change(state);
+        localStorage.setItem(pencilKey, JSON.stringify({version:1, edition:'hafs-kfgqpc-1441', verses:[...state.verses], overrides:[...state.overrides]}));
+        applyPencil(state); pencilStorageProblem = false; pencilNotice(pencilMode ? pencilHelp() : '');
+      };
+      if (navigator.locks?.request) await navigator.locks.request(pencilKey, commit);
+      else commit();
+    };
+    const task = pencilQueue.then(operation);
+    pencilQueue = task.catch(() => { pencilStorageProblem = true; pencilNotice(pencilError()); });
+  }
+  function togglePencilWord(key) {
+    writePencilChange(state => {
+      const marked = state.overrides.has(key) ? state.overrides.get(key) : state.verses.has(verseForWord(key));
+      const inherited = state.verses.has(verseForWord(key));
+      const next = !marked;
+      if (next === inherited) state.overrides.delete(key); else state.overrides.set(key, next);
+    });
+  }
+  function togglePencilVerse(verse) {
+    writePencilChange(state => {
+      const complete = state.verses.has(verse) && !Array.from(state.overrides).some(([key, value]) => verseForWord(key) === verse && !value);
+      if (complete) state.verses.delete(verse); else state.verses.add(verse);
+      for (const key of state.overrides.keys()) if (verseForWord(key) === verse) state.overrides.delete(key);
+    });
+  }
+  function activateHit(hit, action) {
+    hit.addEventListener('click', () => { if (Date.now() >= blockClickUntil) action(); });
+    hit.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); action(); } });
+  }
+  async function loadPencil(target, pageNumber, current) {
+    if (target.querySelector('.pencil-overlay') || target.dataset.pencilLoading === String(current)) return;
+    target.dataset.pencilLoading = String(current);
+    try {
+      const id = pad(pageNumber);
+      const [art, sidecar] = await Promise.all([
+        fetch(`${pencilBase}pages/${id}.svg`, {credentials:'omit'}),
+        fetch(`${pencilBase}index/by-page/${id}.json`, {credentials:'omit'})
+      ]);
+      if (!art.ok || !sidecar.ok) throw new Error('Pencil source unavailable');
+      const source = new DOMParser().parseFromString(await art.text(), 'image/svg+xml').documentElement;
+      const viewBox = source.getAttribute('viewBox'), data = await sidecar.json();
+      if (source.localName !== 'svg' || source.getAttribute('data-edition') !== 'kfgqpc-1441' || !viewBox || !/^[-+\d.eE\s,]+$/.test(viewBox) || data.page !== pageNumber || !Array.isArray(data.words) || !data.words.length) throw new Error('Invalid pencil source');
+      const refs = new Set(Array.from(target.querySelectorAll('.mushaf-verse')).map(hit => hit.dataset.ref));
+      const words = data.words, bottoms = new Map();
+      for (const word of words) {
+        if (!/^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(word.word_key) || !refs.has(verseForWord(word.word_key)) || !Number.isInteger(word.line) || !Array.isArray(word.box) || word.box.length !== 4 || !word.box.every(Number.isFinite)) throw new Error('Invalid word geometry');
+        const [x0,y0,x1,y1] = word.box;
+        if (x1 <= x0 || y1 <= y0) throw new Error('Invalid word box');
+        bottoms.set(word.line, Math.max(bottoms.get(word.line) ?? -Infinity, y1));
+      }
+      if (current !== request || target.dataset.readerPage !== String(pageNumber)) return;
+      const layer = make('svg', {viewBox, class:'pencil-overlay', role:'group', 'aria-label':copy('Pencil marks','Tanda pensil')});
+      const lines = make('g', {}), hits = make('g', {}); layer.append(lines,hits);
+      for (const word of words) {
+        const [x0,y0,x1,y1] = word.box, y = bottoms.get(word.line) + 2;
+        const line = make('line', {x1:x0,y1:y,x2:x1,y2:y,class:'pencil-line','data-key':word.word_key});
+        const hit = make('rect', {x:x0,y:y0,width:x1-x0,height:y1-y0,tabindex:'0',role:'button','aria-label':`${copy('Mark word','Tandai kata')} ${word.word_key}`,'aria-pressed':'false',class:'pencil-hit pencil-word','data-key':word.word_key});
+        activateHit(hit, () => togglePencilWord(word.word_key)); lines.append(line); hits.append(hit);
+      }
+      target.append(layer);
+      const markerRefs = new Set();
+      for (const marker of source.querySelectorAll('g.ayah-mark[data-ayah-key]')) {
+        const verse = marker.getAttribute('data-ayah-key'), ornament = marker.querySelector('g.ayah-mark-ornament'), shapePath = ornament?.querySelector('path'), d = shapePath?.getAttribute('d');
+        if (!refs.has(verse) || !ornament || !d || !/^[MmLlHhVvCcSsQqTtAaZz\d\s,.eE+\-]+$/.test(d)) throw new Error('Invalid verse marker');
+        const wrapper = make('g', {visibility:'hidden'}), shape = make('path', {d});
+        let parent = wrapper; const ancestors = [];
+        for (let node = ornament; node && node !== source; node = node.parentElement) ancestors.unshift(node);
+        for (const node of ancestors) {
+          const transform = node.getAttribute('transform');
+          if (transform && !/^[a-zA-Z0-9.,+\-\s()]+$/.test(transform)) throw new Error('Invalid marker transform');
+          if (transform) { const group = make('g', {transform}); parent.append(group); parent = group; }
+        }
+        parent.append(shape); layer.append(wrapper);
+        const bounds = wrapper.getBBox(); wrapper.remove();
+        if (![bounds.x,bounds.y,bounds.width,bounds.height].every(Number.isFinite) || bounds.width <= 0 || bounds.height <= 0) throw new Error('Invalid marker bounds');
+        const hit = make('rect', {x:bounds.x,y:bounds.y,width:bounds.width,height:bounds.height,tabindex:'0',role:'button','aria-label':`${copy('Mark verse','Tandai ayat')} ${verse}`,'aria-pressed':'false',class:'pencil-hit pencil-verse','data-verse':verse});
+        activateHit(hit, () => togglePencilVerse(verse)); hits.append(hit); markerRefs.add(verse);
+      }
+      if (markerRefs.size !== refs.size || [...refs].some(ref => !markerRefs.has(ref))) throw new Error('Missing verse marker');
+      updatePencil();
+    } catch (_) {
+      if (current === request && target.dataset.readerPage === String(pageNumber)) {
+        target.querySelector('.pencil-overlay')?.remove();
+        pencilNotice(pencilMode
+          ? copy('Pencil marks could not load. Turn pencil mode off to read, then try again.', 'Tanda pensil tidak dapat dimuat. Matikan mode pensil untuk membaca, lalu coba lagi.')
+          : copy('Pencil marks could not load on this page. Turn pencil mode on to retry.', 'Tanda pensil tidak dapat dimuat di halaman ini. Aktifkan mode pensil untuk mencoba lagi.'));
+      }
+    } finally { if (target.dataset.pencilLoading === String(current)) delete target.dataset.pencilLoading; }
+  }
   const hasSecondPage = () => spread && spreadViewport.matches && page < 604;
   const pageStep = () => hasSecondPage() ? 2 : 1;
   const validPage = n => Number.isInteger(n) && n >= 1 && n <= 604;
@@ -146,10 +280,12 @@
     if (!push && requestedPage !== page) history.replaceState({page}, '', pageURL(page));
     if (push) { history.pushState({page}, '', pageURL(page)); mushaf.scrollIntoView({block:'start'}); }
     const current = ++request;
-    await Promise.all([loadMushaf(mushaf, page, current, true), ...(hasSecondPage() ? [loadMushaf(secondMushaf, page+1, current, false)] : [])]);
+    const pages = await Promise.all([loadMushaf(mushaf, page, current), ...(hasSecondPage() ? [loadMushaf(secondMushaf, page+1, current)] : [])]);
+    if (current === request && pages.every(Boolean)) await updatePageInfo(pages.flat(), current);
   }
-  async function loadMushaf(target, pageNumber, current, isMain) {
+  async function loadMushaf(target, pageNumber, current) {
     target.setAttribute('aria-busy', 'true');
+    delete target.dataset.readerPage;
     const loading = document.createElement('p'); loading.className = 'reader-loading'; loading.textContent = copy('Loading page…','Memuat halaman…'); target.replaceChildren(loading);
     try {
       const response = await fetch(assetURL(pageNumber), {credentials:'omit'});
@@ -165,7 +301,7 @@
         const surah = Number(shape.getAttribute('surah')), ayah = Number(shape.getAttribute('ayah')), path = shape.getAttribute('d');
         if (!Number.isInteger(surah) || surah < 1 || surah > 114 || !Number.isInteger(ayah) || ayah < 1 || ayah > 286 || !path || !/^[MmLlHhVvCcSsQqTtAaZz\d\s,\.eE+\-]+$/.test(path)) throw new Error('Invalid verse region');
         pageRefs.push({surah, ayah});
-        const hit = make('path', {d:path, class:'mushaf-verse', tabindex:'0', role:'button', 'aria-label':`${copy('Verse','Ayat')} ${surah}:${ayah}`});
+        const hit = make('path', {d:path, class:'mushaf-verse', tabindex:'0', role:'button', 'data-ref':`${surah}:${ayah}`, 'aria-label':`${copy('Verse','Ayat')} ${surah}:${ayah}`});
         hit.addEventListener('click', () => { if (Date.now() >= blockClickUntil) openVerse(surah, ayah, pageNumber); });
         hit.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openVerse(surah, ayah, pageNumber); } });
         overlay.append(hit);
@@ -174,8 +310,9 @@
       // Display the source as an image and copy only validated geometry into the overlay.
       const image = document.createElement('img'); image.src = assetURL(pageNumber); image.alt = `${copy('Madinah Mushaf, page','Mushaf Madinah, halaman')} ${pageNumber}`;
       image.addEventListener('error', () => { if (current === request) showLoadError(target); });
-      target.replaceChildren(image,overlay); target.setAttribute('aria-busy','false');
-      if (isMain) updatePageInfo(pageRefs, current);
+      target.replaceChildren(image,overlay); target.dataset.readerPage = String(pageNumber); target.setAttribute('aria-busy','false');
+      if (pencilMode || pencilVerses.size || Array.from(pencilOverrides.values()).some(Boolean)) loadPencil(target, pageNumber, current);
+      return pageRefs;
     } catch (_) { if (current === request) showLoadError(target); }
   }
   async function updatePageInfo(refs, current) {
@@ -246,7 +383,22 @@
   for (const [selector, direction] of [['[data-prev]',-1],['[data-next]',1]]) root.querySelector(selector).addEventListener('click', e => { e.preventDefault(); if (e.currentTarget.getAttribute('aria-disabled') !== 'true') loadPage(Math.max(1, Math.min(604,page + direction * pageStep()))); });
   root.querySelectorAll('[data-layout]').forEach(button => button.addEventListener('click', () => { spread = button.dataset.layout === '2'; loadPage(page, false); }));
   spreadViewport.addEventListener('change', () => { if (spread) loadPage(page,false); });
-  root.querySelector('[data-open-reader-menu]').addEventListener('click', () => { menu.showModal(); renderMenu(); });
+  toolsButton.addEventListener('click', () => { menu.showModal(); renderMenu(); });
+  pencilToggle.addEventListener('click', () => {
+    pencilMode = !pencilMode;
+    root.dataset.pencil = String(pencilMode);
+    pencilToggle.setAttribute('aria-pressed', String(pencilMode));
+    pencilToggle.textContent = pencilMode ? copy('Pencil mode: on', 'Mode pensil: aktif') : copy('Pencil mode: off', 'Mode pensil: mati');
+    toolsButton.textContent = pencilMode ? copy('Tools · Pencil on', 'Alat · Pensil aktif') : copy('Tools', 'Alat');
+    pencilNotice(pencilStorageProblem ? pencilError() : pencilMode ? pencilHelp() : '');
+    menu.close();
+    if (pencilMode) {
+      for (const target of [mushaf, secondMushaf]) {
+        const n = Number(target.dataset.readerPage);
+        if (!target.hidden && validPage(n)) loadPencil(target, n, request);
+      }
+    }
+  });
   menu.querySelector('[data-close-reader-menu]').addEventListener('click', () => menu.close());
   menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });
   menu.querySelector('[data-add-page]').addEventListener('click', async () => { if (await saveBookmark(null)) renderMenu(); });
@@ -259,5 +411,16 @@
   mushaf.addEventListener('touchcancel', () => { start=null; }, {passive:true});
   window.addEventListener('pagehide', () => { if (!account) savePosition(page); });
   window.addEventListener('popstate', () => { const n=Number(new URL(location.href).searchParams.get('page') || 1); if (Number.isInteger(n) && n>=1 && n<=604) loadPage(n,false); });
+  window.addEventListener('storage', event => {
+    if (event.key !== pencilKey && event.key !== null) return;
+    if (!refreshPencilFromStorage()) return;
+    if (pencilVerses.size || Array.from(pencilOverrides.values()).some(Boolean)) {
+      for (const target of [mushaf, secondMushaf]) {
+        const n = Number(target.dataset.readerPage);
+        if (!target.hidden && validPage(n)) loadPencil(target, n, request);
+      }
+    }
+  });
+  refreshPencilFromStorage();
   loadPage(page,false);
 })();
