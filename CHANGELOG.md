@@ -14,6 +14,8 @@ The format is inspired by Keep a Changelog.
   local caches keep unsent marks and retry them after a failed connection.
 - Added a reader menu for page and verse bookmarks and the last reading position,
   with browser storage for guests and account synchronization after sign-in.
+  Bookmarks and reading position that fail to reach the account stay on the
+  device and are retried when the connection returns.
 
 ### Changed
 

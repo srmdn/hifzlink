@@ -17,9 +17,10 @@
   const positionKey = 'hifzlink.reading-position.v1';
   const pencilBaseKey = 'hifzlink.pencil-marks.hafs-kfgqpc-1441.v1';
   const pencilOfferedKey = 'hifzlink.pencil-guest-offered.v1';
-  const pencilScope = root.dataset.readerPencilScope || '';
-  const pencilKey = pencilScope ? `${pencilBaseKey}:${pencilScope}` : pencilBaseKey;
-  const pencilPendingKey = pencilScope ? `hifzlink.pencil-pending.v1:${pencilScope}` : '';
+  const accountScope = root.dataset.readerAccountScope || '';
+  const pencilKey = accountScope ? `${pencilBaseKey}:${accountScope}` : pencilBaseKey;
+  const pencilPendingKey = accountScope ? `hifzlink.pencil-pending.v1:${accountScope}` : '';
+  const accountPendingKey = accountScope ? `hifzlink.reader-pending.v1:${accountScope}` : '';
   const menu = document.querySelector('[data-reader-menu]');
   const account = root.dataset.readerAccount === 'true';
   let accountBookmarks = [], accountQueue = Promise.resolve(), accountReady = null;
@@ -258,7 +259,7 @@
     const response = await fetch('/api/reader-state', {cache:'no-store'});
     if (!response.ok) throw new Error('Account unavailable');
     const state = await response.json();
-    accountBookmarks = state.bookmarks.map(b => ({page:b.page, verse:b.verse || null}));
+    accountBookmarks = withPendingBookmarks(state.bookmarks.map(b => ({page:b.page, verse:b.verse || null})));
     // Pending writes are still unsynced, so the account copy would hide them.
     if (!readPencilPending().length) {
       const pencil = pencilFromAccount(state.pencil);
@@ -301,6 +302,7 @@
       }
       await importGuestPencil(client);
       await flushPencilPending();
+      await flushAccountPending();
       const state = await refreshAccount();
       if (!positionChanged && validPage(state.page)) continuePage = state.page;
     })();
@@ -311,18 +313,82 @@
     accountQueue = task.catch(() => {});
     return task;
   }
+  const accountPendingNotice = () => copy('Saved on this device. It will sync to your account when the connection works.', 'Tersimpan di perangkat ini. Akan disinkronkan ke akun saat koneksi pulih.');
+  const statusTarget = () => dialog.open ? document.querySelector('[data-verse-status]') : menu.open ? menu.querySelector('[data-menu-status]') : bookmarkStatus;
+  function readAccountPending() {
+    if (!accountPendingKey) return [];
+    try {
+      const list = JSON.parse(localStorage.getItem(accountPendingKey));
+      if (!Array.isArray(list)) return [];
+      return list.filter(op => {
+        if (!op || !validPage(op.page)) return false;
+        if (op.kind === 'position') return true;
+        if (op.kind !== 'bookmark-add' && op.kind !== 'bookmark-del') return false;
+        return op.verse === null || (typeof op.verse === 'string' && /^[1-9]\d{0,2}:[1-9]\d{0,2}$/.test(op.verse));
+      });
+    } catch (_) { return []; }
+  }
+  function writeAccountPending(list) {
+    if (!accountPendingKey) return;
+    try { localStorage.setItem(accountPendingKey, JSON.stringify(list.slice(-200))); } catch (_) { /* The failed write is already reported. */ }
+  }
+  function queueAccountPending(op) {
+    const list = readAccountPending().filter(item => op.kind === 'position'
+      ? item.kind !== 'position'
+      : item.kind !== op.kind || item.page !== op.page || item.verse !== op.verse);
+    list.push(op);
+    writeAccountPending(list);
+  }
+  async function sendAccountPending(op) {
+    if (op.kind === 'position') return accountRequest('position', {page:String(op.page)});
+    if (op.kind === 'bookmark-add') return accountRequest('add', {page:String(op.page), verse:op.verse || ''});
+    return accountRequest('delete', {page:String(op.page), verse:op.verse || ''});
+  }
+  // Queued account writes replay in order; the first failure keeps the rest.
+  async function flushAccountPending() {
+    const list = readAccountPending();
+    let sent = 0;
+    while (sent < list.length) {
+      try { await sendAccountPending(list[sent]); } catch (_) { break; }
+      sent += 1;
+    }
+    if (sent) writeAccountPending(list.slice(sent));
+    return sent === list.length;
+  }
+  // The account list comes from the server, so queued changes are re-applied
+  // for display until they are sent.
+  function withPendingBookmarks(list) {
+    for (const op of readAccountPending()) {
+      if (op.kind === 'bookmark-add' && !list.some(b => b.page === op.page && b.verse === op.verse)) list.push({page:op.page, verse:op.verse});
+      if (op.kind === 'bookmark-del') {
+        const index = list.findIndex(b => b.page === op.page && b.verse === op.verse);
+        if (index >= 0) list.splice(index, 1);
+      }
+    }
+    return list;
+  }
   function storageError(target) { target.textContent = copy('Could not access reading data. Check your connection or browser storage and reload.', 'Data bacaan tidak dapat diakses. Periksa koneksi atau penyimpanan browser, lalu muat ulang.'); }
   async function saveBookmark(verse, bookmarkPage = page) {
+    const entry = {page: bookmarkPage, verse: verse || null};
     try {
-      if (account) { await queueAccount(async () => { await accountRequest('add', {page:String(bookmarkPage), verse:verse || ''}); await refreshAccount(); }); }
-      else {
+      if (account) {
+        try {
+          await queueAccount(async () => { await accountRequest('add', {page:String(bookmarkPage), verse:verse || ''}); await refreshAccount(); });
+        } catch (_) {
+          // Keep the bookmark usable and retry it later instead of losing it.
+          queueAccountPending({kind:'bookmark-add', ...entry});
+          if (!accountBookmarks.some(b => b.page === entry.page && b.verse === entry.verse)) accountBookmarks.push(entry);
+          statusTarget().textContent = accountPendingNotice();
+          return true;
+        }
+      } else {
       const list = readBookmarks();
       if (!list.some(b => b.page === bookmarkPage && b.verse === (verse || null))) list.push({id:newReaderID(), page: bookmarkPage, verse: verse || null});
       localStorage.setItem(bookmarksKey, JSON.stringify(list));
       }
       bookmarkStatus.textContent = copy(`Bookmark saved: ${verse || 'page ' + bookmarkPage}.`, `Penanda disimpan: ${verse || 'halaman ' + bookmarkPage}.`);
       return true;
-    } catch (_) { storageError(dialog.open ? document.querySelector('[data-verse-status]') : menu.open ? menu.querySelector('[data-menu-status]') : bookmarkStatus); return false; }
+    } catch (_) { storageError(statusTarget()); return false; }
   }
   async function renderMenu() {
     const list = menu.querySelector('[data-bookmark-list]'), message = menu.querySelector('[data-menu-status]');
@@ -342,13 +408,37 @@
         remove.textContent = copy('Remove', 'Hapus');
         remove.setAttribute('aria-label', `${copy('Remove bookmark', 'Hapus penanda')} ${open.textContent}`);
         open.addEventListener('click', async () => { menu.close(); await loadPage(b.page); if (b.verse) { const [surah, ayah] = b.verse.split(':').map(Number); openVerse(surah, ayah, b.page); } });
-        remove.addEventListener('click', async () => { try { if (account) await queueAccount(async () => { await accountRequest('delete', {page:String(b.page), verse:b.verse || ''}); }); else { const current = readBookmarks().filter(item => item.page !== b.page || item.verse !== b.verse); localStorage.setItem(bookmarksKey, JSON.stringify(current)); } await renderMenu(); } catch (_) { storageError(message); } });
+        remove.addEventListener('click', async () => {
+          const entry = {page:b.page, verse:b.verse};
+          try {
+            if (account) {
+              try { await queueAccount(() => accountRequest('delete', {page:String(b.page), verse:b.verse || ''})); }
+              catch (_) { queueAccountPending({kind:'bookmark-del', ...entry}); }
+              accountBookmarks = accountBookmarks.filter(item => item.page !== entry.page || item.verse !== entry.verse);
+            } else {
+              const current = readBookmarks().filter(item => item.page !== b.page || item.verse !== b.verse);
+              localStorage.setItem(bookmarksKey, JSON.stringify(current));
+            }
+            await renderMenu();
+            if (account && readAccountPending().length) message.textContent = accountPendingNotice();
+          } catch (_) { storageError(message); }
+        });
         row.append(open, remove); list.append(row);
       });
+      if (account && readAccountPending().length) message.textContent = accountPendingNotice();
     } catch (_) { storageError(message); }
   }
   if (!account) { try { const previous = JSON.parse(localStorage.getItem(positionKey)); if (previous && validPage(previous.page)) continuePage = previous.page; } catch (_) { /* Reading remains available without storage. */ } }
-  function savePosition(n) { if (account) { queueAccount(() => accountRequest('position', {page:String(n)})).catch(() => storageError(bookmarkStatus)); } else { try { localStorage.setItem(positionKey, JSON.stringify({page:n})); } catch (_) { /* Reading remains available without storage. */ } } }
+  function savePosition(n) {
+    if (account) {
+      queueAccount(() => accountRequest('position', {page:String(n)})).catch(() => {
+        queueAccountPending({kind:'position', page:n});
+        bookmarkStatus.textContent = accountPendingNotice();
+      });
+      return;
+    }
+    try { localStorage.setItem(positionKey, JSON.stringify({page:n})); } catch (_) { /* Reading remains available without storage. */ }
+  }
   function refreshNav() {
     input.value = String(page);
     const pageRange = hasSecondPage() ? `${page}–${page+1}` : String(page);
@@ -509,7 +599,13 @@
     if (!refreshPencilFromStorage()) return;
     refreshPencilLayers();
   });
-  window.addEventListener('online', () => { if (account) flushPencilPending(); });
+  window.addEventListener('online', () => {
+    if (!account) return;
+    flushPencilPending()
+      .then(() => flushAccountPending())
+      .then(() => refreshAccount())
+      .catch(() => { /* The next reload retries the queued writes. */ });
+  });
   refreshPencilFromStorage();
   loadPage(page,false);
 })();

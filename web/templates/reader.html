@@ -2,7 +2,7 @@
 <html lang="{{if eq .Lang "id"}}id{{else}}en{{end}}">
 {{template "head" .}}
 <body class="learning-page reader-page">
-<main class="reader-main" data-reader data-page="{{.ReaderPage}}" data-lang="{{.Lang}}" {{if .CurrentUser}}data-reader-account="true" data-reader-csrf="{{.CSRFToken}}" data-reader-pencil-scope="{{.ReaderPencilScope}}"{{end}}>
+<main class="reader-main" data-reader data-page="{{.ReaderPage}}" data-lang="{{.Lang}}" {{if .CurrentUser}}data-reader-account="true" data-reader-csrf="{{.CSRFToken}}" data-reader-account-scope="{{.ReaderAccountScope}}"{{end}}>
   <h1 class="reader-title">{{if eq .Lang "id"}}Al-Quran{{else}}The Quran{{end}}</h1>
   <div class="reader-toolbar">
     <a class="reader-home" href="{{.HomeURL}}">← {{if eq .Lang "id"}}Beranda{{else}}Home{{end}}</a>

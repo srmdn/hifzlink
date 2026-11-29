@@ -40,10 +40,10 @@ func (s *server) validPencilWordReference(key string) bool {
 	return s.validVerseReference(key[:strings.LastIndex(key, ":")])
 }
 
-// readerPencilScope namespaces browser pencil marks per account without
+// readerAccountScope namespaces browser reader state per account without
 // exposing the account identifier to page scripts.
-func readerPencilScope(user string) string {
-	sum := sha256.Sum256([]byte("hifzlink-reader-pencil:" + user))
+func readerAccountScope(user string) string {
+	sum := sha256.Sum256([]byte("hifzlink-reader-state:" + user))
 	return hex.EncodeToString(sum[:8])
 }
 

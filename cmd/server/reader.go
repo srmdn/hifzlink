@@ -50,7 +50,7 @@ func (s *server) handleQuranReader(w http.ResponseWriter, r *http.Request) {
 	}
 	data := s.learningData(r, map[string]any{"ReaderSurahs": surahs, "Title": "Quran reader | hifzlink", "Description": "Read the Quran and explore similar verses.", "ReaderPage": page, "Collections": collections, "SavedStatus": r.URL.Query().Get("saved")})
 	if signedIn {
-		data["ReaderPencilScope"] = readerPencilScope(sess.UserID)
+		data["ReaderAccountScope"] = readerAccountScope(sess.UserID)
 	}
 	data["LearningSection"] = "quran"
 	data["CanonicalURL"] = fmt.Sprintf("https://%s/quran?page=%d", r.Host, page)
