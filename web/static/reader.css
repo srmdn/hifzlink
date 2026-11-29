@@ -51,13 +51,13 @@
 .reader-menu .reader-pencil-styles > button { padding: 6px 10px; font-size: 12px; }
 .reader-menu .reader-pencil-styles > button[aria-pressed="true"] { background: #e6f1e9; border-color: #86ad98; }
 .reader-pencil-colors { display: inline-flex; gap: 6px; }
-.reader-menu .reader-pencil-colors button { width: 24px; height: 24px; padding: 2px; border-radius: 50%; border: 2px solid #dfe7e1; background: #fff; }
-.reader-pencil-colors button span { display: block; width: 100%; height: 100%; border-radius: 50%; background: currentColor; }
-.reader-pencil-colors button[data-pencil-color="ink"] { color: #58615c; }
-.reader-pencil-colors button[data-pencil-color="yellow"] { color: #e3c34a; }
-.reader-pencil-colors button[data-pencil-color="green"] { color: #4f9d69; }
-.reader-pencil-colors button[data-pencil-color="blue"] { color: #4a7fb5; }
-.reader-pencil-colors button[data-pencil-color="pink"] { color: #c76a9a; }
-.reader-pencil-colors button[data-pencil-color="purple"] { color: #8a6fb0; }
-.reader-menu .reader-pencil-colors button[aria-pressed="true"] { border-color: #175d4e; box-shadow: 0 0 0 2px #175d4e26; }
+/* The menu's own button rule is more specific, so swatches carry their own prefix. */
+.reader-menu .reader-pencil-colors button[data-pencil-color] { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid #dfe7e1; background: currentColor; }
+.reader-menu .reader-pencil-colors button[data-pencil-color="ink"] { color: #58615c; }
+.reader-menu .reader-pencil-colors button[data-pencil-color="yellow"] { color: #e3c34a; }
+.reader-menu .reader-pencil-colors button[data-pencil-color="green"] { color: #4f9d69; }
+.reader-menu .reader-pencil-colors button[data-pencil-color="blue"] { color: #4a7fb5; }
+.reader-menu .reader-pencil-colors button[data-pencil-color="pink"] { color: #c76a9a; }
+.reader-menu .reader-pencil-colors button[data-pencil-color="purple"] { color: #8a6fb0; }
+.reader-menu .reader-pencil-colors button[data-pencil-color][aria-pressed="true"] { border-color: #175d4e; box-shadow: 0 0 0 2px #175d4e26; }
 .pencil-highlight { opacity: .34; pointer-events: none; }
