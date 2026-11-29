@@ -45,12 +45,9 @@
 .reader-pencil-colors { display: inline-flex; gap: 6px; }
 /* Swatches live in the verse popup and the word card, so they carry their own colour rules. */
 .reader-dialog .reader-pencil-colors button[data-mark-color], .reader-dialog .reader-pencil-colors button[data-word-color] { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid #dfe7e1; background: currentColor; }
-.reader-dialog .reader-pencil-colors button[data-mark-color="ink"], .reader-dialog .reader-pencil-colors button[data-word-color="ink"] { color: #58615c; }
-.reader-dialog .reader-pencil-colors button[data-mark-color="yellow"], .reader-dialog .reader-pencil-colors button[data-word-color="yellow"] { color: #e3c34a; }
-.reader-dialog .reader-pencil-colors button[data-mark-color="green"], .reader-dialog .reader-pencil-colors button[data-word-color="green"] { color: #4f9d69; }
-.reader-dialog .reader-pencil-colors button[data-mark-color="blue"], .reader-dialog .reader-pencil-colors button[data-word-color="blue"] { color: #4a7fb5; }
-.reader-dialog .reader-pencil-colors button[data-mark-color="pink"], .reader-dialog .reader-pencil-colors button[data-word-color="pink"] { color: #c76a9a; }
-.reader-dialog .reader-pencil-colors button[data-mark-color="purple"], .reader-dialog .reader-pencil-colors button[data-word-color="purple"] { color: #8a6fb0; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="ink"], .reader-dialog .reader-pencil-colors button[data-word-color="ink"] { color: #8a938e; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="red"], .reader-dialog .reader-pencil-colors button[data-word-color="red"] { color: #8f2219; }
+.reader-dialog .reader-pencil-colors button[data-mark-color="blue"], .reader-dialog .reader-pencil-colors button[data-word-color="blue"] { color: #2353cd; }
 .reader-dialog .reader-pencil-colors button[data-mark-color][aria-pressed="true"], .reader-dialog .reader-pencil-colors button[data-word-color][aria-pressed="true"] { border-color: #175d4e; box-shadow: 0 0 0 2px #175d4e26; }
 .pencil-highlight { fill: var(--mark-fill, #9aa4a0); opacity: .34; pointer-events: none; }
 
@@ -68,7 +65,7 @@
 /* Marking lives in the verse popup; holding a word opens its card. */
 .reader-mark-controls, .reader-word-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
 .reader-dialog .reader-mark-controls button, .reader-dialog .reader-word-marks > button { border: 1px solid #cbdad0; background: #fff; border-radius: 6px; padding: 5px 9px; color: #175d4e; font-size: 12px; font-weight: 700; cursor: pointer; }
-.reader-dialog .reader-mark-controls button[aria-pressed="true"], .reader-dialog .reader-word-marks > button[aria-pressed="true"] { background: #e6f1e9; border-color: #86ad98; }
+.reader-dialog .reader-mark-controls button[aria-pressed="true"]:not([data-mark-color]), .reader-dialog .reader-word-marks > button[aria-pressed="true"]:not([data-word-color]) { background: #e6f1e9; border-color: #86ad98; }
 .reader-word-meta { margin: 2px 0 0; font-size: 12px; color: #6c8174; }
 .reader-word-card [data-word-text] { font-size: 30px; line-height: 1.6; }
 

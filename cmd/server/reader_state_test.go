@@ -116,14 +116,14 @@ func TestReaderPencilAccountSync(t *testing.T) {
 	addTestSession(t, s, httptest.NewRequest(http.MethodGet, "/api/reader-state", nil))
 
 	// An account mark saved before any browser import survives that import.
-	if code := post(url.Values{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"60:9"}, "marked": {"1"}, "style": {"highlight"}, "color": {"yellow"}}); code != http.StatusNoContent {
+	if code := post(url.Values{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"60:9"}, "marked": {"1"}, "style": {"highlight"}, "color": {"red"}}); code != http.StatusNoContent {
 		t.Fatalf("account verse mark: %d", code)
 	}
 	guest := url.Values{
 		"action":    {"pencil_import"},
 		"client_id": {"0123456789abcdef0123456789abcdef"},
 		"verses":    {`[{"verse":"1:1","style":"underline","color":"blue"}]`},
-		"words":     {`[{"key":"1:1:2","marked":true,"style":"highlight","color":"green"}]`},
+		"words":     {`[{"key":"1:1:2","marked":true,"style":"highlight","color":"red"}]`},
 	}
 	if code := post(guest); code != http.StatusNoContent {
 		t.Fatalf("pencil import: %d", code)
@@ -133,10 +133,10 @@ func TestReaderPencilAccountSync(t *testing.T) {
 	}
 	state := read()
 	if len(state.Pencil.Verses) != 2 || state.Pencil.Verses[0] != (db.PencilVerse{Verse: "1:1", Style: "underline", Color: "blue"}) ||
-		state.Pencil.Verses[1] != (db.PencilVerse{Verse: "60:9", Style: "highlight", Color: "yellow"}) {
+		state.Pencil.Verses[1] != (db.PencilVerse{Verse: "60:9", Style: "highlight", Color: "red"}) {
 		t.Fatalf("imported verses: %+v", state.Pencil.Verses)
 	}
-	if len(state.Pencil.Words) != 1 || state.Pencil.Words[0] != (db.PencilWord{Key: "1:1:2", Marked: true, Style: "highlight", Color: "green"}) {
+	if len(state.Pencil.Words) != 1 || state.Pencil.Words[0] != (db.PencilWord{Key: "1:1:2", Marked: true, Style: "highlight", Color: "red"}) {
 		t.Fatalf("imported words: %+v", state.Pencil.Words)
 	}
 
@@ -167,6 +167,7 @@ func TestReaderPencilAccountSync(t *testing.T) {
 		{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"1:1"}, "marked": {"2"}},
 		{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"1:1"}, "marked": {"1"}, "style": {"scribble"}},
 		{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"1:1"}, "marked": {"1"}, "color": {"gold"}},
+		{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"1:1"}, "marked": {"1"}, "color": {"yellow"}},
 		{"action": {"pencil_import"}, "client_id": {"0123456789abcdef0123456789abcdef"}, "verses": {`[{"verse":"0:1"}]`}, "words": {`[]`}},
 		{"action": {"pencil_import"}, "client_id": {"0123456789abcdef0123456789abcdef"}, "verses": {`[]`}, "words": {`[{"key":"1:1:1","marked":false}]`}},
 		{"action": {"pencil_import"}, "client_id": {"not-a-client"}, "verses": {`[]`}, "words": {`[]`}},

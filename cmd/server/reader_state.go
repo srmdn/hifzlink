@@ -17,7 +17,7 @@ var readerPencilWord = regexp.MustCompile(`^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,
 
 var readerPencilStyles = map[string]bool{db.PencilStyleUnderline: true, db.PencilStyleHighlight: true}
 var readerPencilColors = map[string]bool{
-	db.PencilColorInk: true, "yellow": true, "green": true, "blue": true, "pink": true, "purple": true,
+	db.PencilColorInk: true, "red": true, "blue": true,
 }
 
 // readerPencilStyle returns a validated style and colour, falling back to the

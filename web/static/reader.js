@@ -34,15 +34,15 @@
   let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, spread = false, preferredSurah = null;
   let audioRepeat = 1, audioEnd = 0, audioPause = false, audioRun = null;
   const audioCache = new Map();
-  const pencilStyles = ['underline', 'highlight'], pencilColors = ['ink', 'yellow', 'green', 'blue', 'pink', 'purple'];
-  const pencilInk = {stroke:'#58615c', fill:'#9aa4a0'};
+  const pencilStyles = ['underline', 'highlight'], pencilColors = ['ink', 'red', 'blue'];
+  const pencilInk = {stroke:'#58615c', fill:'#c2c8c5'};
   const pencilPalette = {
-    yellow: {stroke:'#c9a227', fill:'#f2d75c'},
-    green: {stroke:'#3f8a5c', fill:'#8fd6a6'},
-    blue: {stroke:'#3f6fa8', fill:'#8fbcec'},
-    pink: {stroke:'#b85f88', fill:'#f0a8c6'},
-    purple: {stroke:'#7a5fa0', fill:'#c3a9e0'}
+    red: {stroke:'#8f2219', fill:'#e6a49b'},
+    blue: {stroke:'#2353cd', fill:'#a8bdea'}
   };
+  // Earlier builds stored more colours; fold them into the current palette so
+  // old marks stay readable instead of failing validation.
+  const legacyPencilColors = {yellow:'red', green:'red', pink:'red', purple:'blue', orange:'red'};
   let pencilStyle = 'underline', pencilColor = 'ink';
   const pencilVerses = new Map(), pencilOverrides = new Map(), pencilVisuals = new Map();
   let pencilQueue = Promise.resolve(), pencilStorageProblem = false;
@@ -179,7 +179,8 @@
   const pencilAccountError = () => copy('Pencil marks from your account could not be loaded. Marks on this device are kept; try again when the connection works.', 'Tanda pensil dari akun tidak dapat dimuat. Tanda di perangkat ini tetap ada; coba lagi saat koneksi pulih.');
   const verseKeyPattern = /^[1-9]\d{0,2}:[1-9]\d{0,2}$/;
   const wordKeyPattern = /^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,2}$/;
-  const pencilEntry = (style, color) => ({style: pencilStyleOK(style) ? style : 'underline', color: pencilColors.includes(color) ? color : 'ink'});
+  const currentPencilColor = color => pencilColors.includes(color) ? color : (legacyPencilColors[color] || 'ink');
+  const pencilEntry = (style, color) => ({style: pencilStyleOK(style) ? style : 'underline', color: currentPencilColor(color)});
   function readPencil(key = pencilKey) {
     const raw = localStorage.getItem(key);
     if (raw === null) return {verses:new Map(), overrides:new Map()};
@@ -193,10 +194,10 @@
       data.verses.forEach(verse => verses.set(verse, {style:'underline', color:'ink'}));
       data.overrides.forEach(([word, marked]) => overrides.set(word, {marked, style:'underline', color:'ink'}));
     } else if (data.version === 2) {
-      if (!data.verses.every(item => Array.isArray(item) && item.length === 3 && typeof item[0] === 'string' && verseKeyPattern.test(item[0]) && pencilStyleOK(item[1]) && pencilColors.includes(item[2]))) throw new Error('Invalid pencil marks');
-      if (!data.overrides.every(item => Array.isArray(item) && item.length === 4 && typeof item[0] === 'string' && wordKeyPattern.test(item[0]) && typeof item[1] === 'boolean' && pencilStyleOK(item[2]) && pencilColors.includes(item[3]))) throw new Error('Invalid pencil marks');
-      data.verses.forEach(([verse, style, color]) => verses.set(verse, {style, color}));
-      data.overrides.forEach(([word, marked, style, color]) => overrides.set(word, {marked, style, color}));
+      if (!data.verses.every(item => Array.isArray(item) && item.length === 3 && typeof item[0] === 'string' && verseKeyPattern.test(item[0]) && pencilStyleOK(item[1]) && currentPencilColor(item[2]))) throw new Error('Invalid pencil marks');
+      if (!data.overrides.every(item => Array.isArray(item) && item.length === 4 && typeof item[0] === 'string' && wordKeyPattern.test(item[0]) && typeof item[1] === 'boolean' && pencilStyleOK(item[2]) && currentPencilColor(item[3]))) throw new Error('Invalid pencil marks');
+      data.verses.forEach(([verse, style, color]) => verses.set(verse, {style, color: currentPencilColor(color)}));
+      data.overrides.forEach(([word, marked, style, color]) => overrides.set(word, {marked, style, color: currentPencilColor(color)}));
     } else throw new Error('Invalid pencil marks');
     if (new Set(data.verses.map(item => item[0] ?? item)).size !== data.verses.length || new Set(data.overrides.map(item => item[0])).size !== data.overrides.length) throw new Error('Invalid pencil marks');
     return {verses, overrides};
@@ -238,7 +239,8 @@
     try {
       const list = JSON.parse(localStorage.getItem(pencilPendingKey));
       if (!Array.isArray(list)) return [];
-      return list.filter(item => item && (item.kind === 'verse' ? verseKeyPattern.test(item.value) : item.kind === 'word' && wordKeyPattern.test(item.value)) && typeof item.marked === 'boolean' && pencilStyleOK(item.style) && pencilColors.includes(item.color));
+      return list.filter(item => item && (item.kind === 'verse' ? verseKeyPattern.test(item.value) : item.kind === 'word' && wordKeyPattern.test(item.value)) && typeof item.marked === 'boolean' && pencilStyleOK(item.style) && currentPencilColor(item.color))
+        .map(item => ({...item, color: currentPencilColor(item.color)}));
     } catch (_) { return []; }
   }
   function writePencilPending(list) {
@@ -912,7 +914,7 @@
   wordCard?.addEventListener('click', event => { if (event.target === wordCard) wordCard.close(); });
   try {
     const saved = JSON.parse(localStorage.getItem(pencilStyleKey));
-    if (saved && pencilStyleOK(saved.style) && pencilColors.includes(saved.color)) { pencilStyle = saved.style; pencilColor = saved.color; }
+    if (saved && pencilStyleOK(saved.style)) { pencilStyle = saved.style; pencilColor = currentPencilColor(saved.color); }
   } catch (_) { /* Keep the plain pencil default. */ }
   renderPencilStyle();
   refreshPencilFromStorage();

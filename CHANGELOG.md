@@ -13,7 +13,8 @@ The format is inspired by Keep a Changelog.
   the meaning and its line colour choices. Meanings come from the Quran
   Foundation Content API and are shown when that integration is configured.
 - Added marks to the Quran reader that follow the reference interaction: the
-  verse popup marks the whole verse as an underline or a coloured highlight,
+  verse popup marks the whole verse as an underline or a coloured highlight
+  in one of three colours (pencil grey, deep red, or blue),
   holding a word opens its card with the same underline or highlight choice
   plus a colour, and tapping anything else still opens the verse popup. There is no separate pencil mode.
   Guest marks are saved in the browser, and signed-in marks are added to the
