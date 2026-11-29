@@ -8,6 +8,10 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- Added full-page translations below the Quran reader mushaf. The panel lists
+  every verse on the visible page in the page language (English or Indonesian)
+  with its bundled translation, and a Display toggle in the reader tools shows
+  or hides it. The Arabic mushaf text is unchanged.
 - Added word-by-word meanings in the Quran reader: one tap shows the meaning
   above a word, while a double tap or press-and-hold opens the word card with
   the meaning and its line colour choices. Meanings come from the Quran

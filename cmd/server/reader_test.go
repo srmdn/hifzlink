@@ -29,12 +29,43 @@ func TestQuranReaderPageValidation(t *testing.T) {
 			if tc.want == http.StatusOK && !strings.Contains(rr.Body.String(), "data-mushaf") {
 				t.Fatal("reader shell missing")
 			}
+			if tc.want == http.StatusOK {
+				for _, want := range []string{"data-page-translations", "data-toggle-translations", "data-translations-list"} {
+					if !strings.Contains(rr.Body.String(), want) {
+						t.Errorf("reader shell missing %q", want)
+					}
+				}
+			}
 		})
 	}
 	rr := httptest.NewRecorder()
 	s.handleQuranReader(rr, httptest.NewRequest(http.MethodPost, "/quran", nil))
 	if rr.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST status = %d", rr.Code)
+	}
+}
+
+func TestQuranReaderTranslationCopyFollowsLanguage(t *testing.T) {
+	s := newLearningTestServer(t)
+	for _, tc := range []struct {
+		lang string
+		want []string
+	}{
+		{"en", []string{"Page translation", "Translation: Dr. Mustafa Khattab"}},
+		{"id", []string{"Terjemahan halaman", "Terjemahan: Kemenag"}},
+	} {
+		t.Run(tc.lang, func(t *testing.T) {
+			rr := httptest.NewRecorder()
+			s.handleQuranReader(rr, httptest.NewRequest(http.MethodGet, "/quran?page=1&lang="+tc.lang, nil))
+			if rr.Code != http.StatusOK {
+				t.Fatalf("status = %d", rr.Code)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(rr.Body.String(), want) {
+					t.Errorf("reader missing %q", want)
+				}
+			}
+		})
 	}
 }
 

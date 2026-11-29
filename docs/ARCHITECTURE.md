@@ -99,6 +99,10 @@ Responsibilities:
 - Verify user identity through Google OAuth and load verse audio through the
   optional Quran Foundation Content API.
 - Render and serve HTML pages and static assets.
+- Serve bundled page translations for the reader through
+  `/api/translations?refs=...`. The reader sends the verse references it reads
+  from the mushaf geometry, so no separate page-to-verse dataset is needed and
+  the Arabic text is untouched.
 
 ## Database
 

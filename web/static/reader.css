@@ -76,3 +76,16 @@
 .reader-word-meaning { margin: 1px 0 0; font-size: 16px; color: #20332d; }
 .reader-word-meaning[hidden] { display: none; }
 .reader-word-source { margin: 12px 0 0; font-size: 11px; color: #6c8174; }
+
+/* Page translation sits below the mushaf and never changes the Arabic text. */
+.reader-translations { margin-top: 18px; padding: 18px 20px; background: #fff; border: 1px solid #e0e9e2; border-radius: 6px; color: #20332d; }
+.reader-translations[hidden] { display: none; }
+.reader-translations h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; color: #175d4e; }
+.reader-translations-status { margin: 8px 0 0; font-size: 13px; color: #657b6d; }
+.reader-translations-status:empty { display: none; }
+.reader-translations-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.reader-translations-list li { border-top: 1px solid #edf2ed; padding-top: 10px; }
+.reader-translations-list li:first-child { border-top: 0; padding-top: 0; }
+.reader-translation-ref { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6c8174; }
+.reader-translations-list p { margin: 0; font-size: 15px; line-height: 1.55; }
+.reader-translations-source { margin: 14px 0 0; font-size: 11px; color: #798c80; }

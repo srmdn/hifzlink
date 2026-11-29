@@ -56,6 +56,13 @@
   const wordStyleButtons = [...wordCard.querySelectorAll('[data-word-style]')];
   const pencilWordText = new Map();
   const wordMeaningCache = new Map();
+  const translationsPanel = root.querySelector('[data-page-translations]');
+  const translationsList = root.querySelector('[data-translations-list]');
+  const translationsStatus = root.querySelector('[data-translations-status]');
+  const translationsToggle = document.querySelector('[data-toggle-translations]');
+  const translationsKey = 'hifzlink.reader-translations.v1';
+  const translationCache = new Map();
+  let translationsOn = false, translationsRefs = [], pageTranslationRefs = [], translationsRequest = 0;
   let wordKey = null, wordTipTimer = null, wordStyle = 'underline';
   const verseForWord = key => key.split(':').slice(0, 2).join(':');
   const paintFor = color => pencilPalette[color] || pencilInk;
@@ -99,6 +106,86 @@
     const tip = document.querySelector('[data-word-tip]');
     if (tip) { tip.hidden = true; tip.textContent = ''; }
     if (wordTipTimer) { clearTimeout(wordTipTimer); wordTipTimer = null; }
+  }
+  function readTranslationsPreference() {
+    try { return localStorage.getItem(translationsKey) === '1'; } catch (_) { return false; }
+  }
+  function storeTranslationsPreference() {
+    try { localStorage.setItem(translationsKey, translationsOn ? '1' : '0'); } catch (_) { /* The choice still applies for this page. */ }
+  }
+  function renderTranslationsState() {
+    if (translationsToggle) {
+      translationsToggle.setAttribute('aria-pressed', String(translationsOn));
+      translationsToggle.textContent = translationsOn ? copy('Page translation: on', 'Terjemahan halaman: aktif') : copy('Page translation: off', 'Terjemahan halaman: mati');
+    }
+    if (!translationsPanel) return;
+    translationsPanel.hidden = !translationsOn;
+    if (!translationsOn) {
+      translationsList?.replaceChildren();
+      if (translationsStatus) translationsStatus.textContent = '';
+    }
+  }
+  function translationItem(ref, surahName, text) {
+    const item = document.createElement('li'), label = document.createElement('span'), body = document.createElement('p');
+    label.className = 'reader-translation-ref';
+    label.textContent = surahName ? `${surahName} · ${ref}` : ref;
+    body.textContent = text;
+    item.append(label, body);
+    return item;
+  }
+  function renderTranslationList(lang) {
+    if (!translationsList) return;
+    const items = translationsRefs.map(ref => {
+      const verse = translationCache.get(`${lang}:${ref}`);
+      return verse ? translationItem(ref, verse.surah_name || '', verse.translation || '') : null;
+    }).filter(Boolean);
+    translationsList.replaceChildren(...items);
+    if (translationsStatus && !items.length) translationsStatus.textContent = copy('Translation is not available for this page.', 'Terjemahan belum tersedia untuk halaman ini.');
+  }
+  async function renderPageTranslations(refs) {
+    pageTranslationRefs = refs;
+    translationsRefs = refs.map(ref => `${ref.surah}:${ref.ayah}`);
+    if (!translationsOn || !translationsPanel) return;
+    const lang = root.dataset.lang === 'id' ? 'id' : 'en';
+    const request = ++translationsRequest;
+    translationsPanel.hidden = false;
+    if (!translationsRefs.length) {
+      translationsList?.replaceChildren();
+      if (translationsStatus) translationsStatus.textContent = '';
+      return;
+    }
+    const missing = translationsRefs.filter(ref => !translationCache.has(`${lang}:${ref}`));
+    if (!missing.length) {
+      if (translationsStatus) translationsStatus.textContent = '';
+      renderTranslationList(lang);
+      return;
+    }
+    translationsList?.replaceChildren();
+    if (translationsStatus) translationsStatus.textContent = copy('Loading translation…', 'Memuat terjemahan…');
+    try {
+      const response = await fetch(`/api/translations?lang=${lang}&refs=${encodeURIComponent(missing.join(','))}`);
+      if (!response.ok) throw new Error('Translation unavailable');
+      const data = await response.json();
+      for (const verse of data.verses || []) {
+        if (!verse || typeof verse.verse !== 'string' || typeof verse.translation !== 'string') continue;
+        translationCache.set(`${lang}:${verse.verse}`, verse);
+      }
+    } catch (_) {
+      if (request === translationsRequest && translationsOn && translationsStatus) {
+        translationsStatus.textContent = copy('Page translation could not be loaded.', 'Terjemahan halaman tidak dapat dimuat.');
+      }
+      return;
+    }
+    if (request !== translationsRequest || !translationsOn) return;
+    if (translationsStatus) translationsStatus.textContent = '';
+    renderTranslationList(lang);
+  }
+  function setTranslations(on) {
+    translationsOn = on;
+    translationsRequest += 1;
+    storeTranslationsPreference();
+    renderTranslationsState();
+    if (on) renderPageTranslations(pageTranslationRefs);
   }
   function showWordTip(hit, text) {
     const tip = document.querySelector('[data-word-tip]');
@@ -651,7 +738,10 @@
     if (push) { history.pushState({page}, '', pageURL(page)); mushaf.scrollIntoView({block:'start'}); }
     const current = ++request;
     const pages = await Promise.all([loadMushaf(mushaf, page, current), ...(hasSecondPage() ? [loadMushaf(secondMushaf, page+1, current)] : [])]);
-    if (current === request && pages.every(Boolean)) await updatePageInfo(pages.flat(), current);
+    if (current === request && pages.every(Boolean)) {
+      const refs = pages.flat();
+      await Promise.all([updatePageInfo(refs, current), renderPageTranslations(refs)]);
+    }
   }
   async function loadMushaf(target, pageNumber, current) {
     target.setAttribute('aria-busy', 'true');
@@ -875,6 +965,7 @@
   menu.querySelector('[data-close-reader-menu]').addEventListener('click', () => menu.close());
   menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });
   menu.querySelector('[data-add-page]').addEventListener('click', async () => { if (await saveBookmark(null)) renderMenu(); });
+  translationsToggle?.addEventListener('click', () => setTranslations(!translationsOn));
   menu.querySelector('[data-continue-reading]').addEventListener('click', () => { if (validPage(continuePage)) { menu.close(); loadPage(continuePage); } });
   document.querySelector('[data-bookmark-verse]').addEventListener('click', async () => { if (selected && await saveBookmark(selected, selectedPage)) dialog.close(); });
   document.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
@@ -918,5 +1009,7 @@
   } catch (_) { /* Keep the plain pencil default. */ }
   renderPencilStyle();
   refreshPencilFromStorage();
+  translationsOn = readTranslationsPreference();
+  renderTranslationsState();
   loadPage(page,false);
 })();
