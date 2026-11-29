@@ -12,6 +12,7 @@ The format is inspired by Keep a Changelog.
   marks are saved in the browser, and signed-in marks are added to the account
   once per browser; marks are never removed by that import. Tiny per-account
   local caches keep unsent marks and retry them after a failed connection.
+  Pencil mode itself is remembered per account and browser across reloads.
 - Added a reader menu for page and verse bookmarks and the last reading position,
   with browser storage for guests and account synchronization after sign-in.
   Bookmarks and reading position that fail to reach the account stay on the

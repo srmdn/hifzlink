@@ -21,6 +21,7 @@
   const pencilKey = accountScope ? `${pencilBaseKey}:${accountScope}` : pencilBaseKey;
   const pencilPendingKey = accountScope ? `hifzlink.pencil-pending.v1:${accountScope}` : '';
   const accountPendingKey = accountScope ? `hifzlink.reader-pending.v1:${accountScope}` : '';
+  const pencilModeKey = `hifzlink.pencil-mode.v1${accountScope ? ':' + accountScope : ''}`;
   const menu = document.querySelector('[data-reader-menu]');
   const account = root.dataset.readerAccount === 'true';
   let accountBookmarks = [], accountQueue = Promise.resolve(), accountReady = null;
@@ -49,6 +50,18 @@
     root.querySelectorAll('.pencil-verse').forEach(hit => hit.setAttribute('aria-pressed', String(pencilVerseMarked(hit.dataset.verse))));
   }
   function pencilNotice(message) { pencilStatus.hidden = !message; pencilStatus.textContent = message || ''; }
+  function storePencilMode(on) {
+    try { localStorage.setItem(pencilModeKey, on ? 'on' : 'off'); } catch (_) { /* The mode still works for this page. */ }
+  }
+  function setPencilMode(on) {
+    pencilMode = on;
+    root.dataset.pencil = String(on);
+    pencilToggle.setAttribute('aria-pressed', String(on));
+    pencilToggle.textContent = on ? copy('Pencil mode: on', 'Mode pensil: aktif') : copy('Pencil mode: off', 'Mode pensil: mati');
+    toolsButton.textContent = on ? copy('Tools · Pencil on', 'Alat · Pensil aktif') : copy('Tools', 'Alat');
+    pencilNotice(pencilStorageProblem ? pencilError() : on ? pencilHelp() : '');
+    if (on) refreshPencilLayers(true);
+  }
   const pencilHelp = () => account
     ? copy('Pencil mode: tap a word or verse number. Marks sync to this account; marks already in this browser were kept.', 'Mode pensil: ketuk kata atau nomor ayat. Tanda disinkronkan ke akun ini; tanda yang sudah ada di browser ini dipertahankan.')
     : copy('Pencil mode: tap a word or verse number. Marks are saved in this browser.', 'Mode pensil: ketuk kata atau nomor ayat. Tanda tersimpan di browser ini.');
@@ -573,14 +586,9 @@
   spreadViewport.addEventListener('change', () => { if (spread) loadPage(page,false); });
   toolsButton.addEventListener('click', () => { menu.showModal(); renderMenu(); });
   pencilToggle.addEventListener('click', () => {
-    pencilMode = !pencilMode;
-    root.dataset.pencil = String(pencilMode);
-    pencilToggle.setAttribute('aria-pressed', String(pencilMode));
-    pencilToggle.textContent = pencilMode ? copy('Pencil mode: on', 'Mode pensil: aktif') : copy('Pencil mode: off', 'Mode pensil: mati');
-    toolsButton.textContent = pencilMode ? copy('Tools · Pencil on', 'Alat · Pensil aktif') : copy('Tools', 'Alat');
-    pencilNotice(pencilStorageProblem ? pencilError() : pencilMode ? pencilHelp() : '');
+    setPencilMode(!pencilMode);
+    storePencilMode(pencilMode);
     menu.close();
-    if (pencilMode) refreshPencilLayers(true);
   });
   menu.querySelector('[data-close-reader-menu]').addEventListener('click', () => menu.close());
   menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });
@@ -595,6 +603,10 @@
   window.addEventListener('pagehide', () => { if (!account) savePosition(page); });
   window.addEventListener('popstate', () => { const n=Number(new URL(location.href).searchParams.get('page') || 1); if (Number.isInteger(n) && n>=1 && n<=604) loadPage(n,false); });
   window.addEventListener('storage', event => {
+    if (event.key === pencilModeKey && event.newValue !== null) {
+      setPencilMode(event.newValue === 'on');
+      return;
+    }
     if (event.key !== pencilKey && event.key !== null) return;
     if (!refreshPencilFromStorage()) return;
     refreshPencilLayers();
@@ -606,6 +618,8 @@
       .then(() => refreshAccount())
       .catch(() => { /* The next reload retries the queued writes. */ });
   });
+  try { setPencilMode(localStorage.getItem(pencilModeKey) === 'on'); }
+  catch (_) { setPencilMode(false); }
   refreshPencilFromStorage();
   loadPage(page,false);
 })();
