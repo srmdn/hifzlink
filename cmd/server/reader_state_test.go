@@ -116,10 +116,15 @@ func TestReaderPencilAccountSync(t *testing.T) {
 	addTestSession(t, s, httptest.NewRequest(http.MethodGet, "/api/reader-state", nil))
 
 	// An account mark saved before any browser import survives that import.
-	if code := post(url.Values{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"60:9"}, "marked": {"1"}}); code != http.StatusNoContent {
+	if code := post(url.Values{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"60:9"}, "marked": {"1"}, "style": {"highlight"}, "color": {"yellow"}}); code != http.StatusNoContent {
 		t.Fatalf("account verse mark: %d", code)
 	}
-	guest := url.Values{"action": {"pencil_import"}, "client_id": {"0123456789abcdef0123456789abcdef"}, "verses": {`["1:1"]`}, "words": {`["1:1:2"]`}}
+	guest := url.Values{
+		"action":    {"pencil_import"},
+		"client_id": {"0123456789abcdef0123456789abcdef"},
+		"verses":    {`[{"verse":"1:1","style":"underline","color":"blue"}]`},
+		"words":     {`[{"key":"1:1:2","marked":true,"style":"highlight","color":"green"}]`},
+	}
 	if code := post(guest); code != http.StatusNoContent {
 		t.Fatalf("pencil import: %d", code)
 	}
@@ -127,10 +132,11 @@ func TestReaderPencilAccountSync(t *testing.T) {
 		t.Fatalf("repeated pencil import: %d", code)
 	}
 	state := read()
-	if len(state.Pencil.Verses) != 2 || state.Pencil.Verses[0] != "1:1" || state.Pencil.Verses[1] != "60:9" {
+	if len(state.Pencil.Verses) != 2 || state.Pencil.Verses[0] != (db.PencilVerse{Verse: "1:1", Style: "underline", Color: "blue"}) ||
+		state.Pencil.Verses[1] != (db.PencilVerse{Verse: "60:9", Style: "highlight", Color: "yellow"}) {
 		t.Fatalf("imported verses: %+v", state.Pencil.Verses)
 	}
-	if len(state.Pencil.Words) != 1 || state.Pencil.Words[0] != (db.PencilWord{Key: "1:1:2", Marked: true}) {
+	if len(state.Pencil.Words) != 1 || state.Pencil.Words[0] != (db.PencilWord{Key: "1:1:2", Marked: true, Style: "highlight", Color: "green"}) {
 		t.Fatalf("imported words: %+v", state.Pencil.Words)
 	}
 
@@ -141,7 +147,7 @@ func TestReaderPencilAccountSync(t *testing.T) {
 	if code := post(guest); code != http.StatusNoContent {
 		t.Fatalf("import after clear: %d", code)
 	}
-	if words := read().Pencil.Words; len(words) != 1 || words[0] != (db.PencilWord{Key: "1:1:2", Marked: false}) {
+	if words := read().Pencil.Words; len(words) != 1 || words[0].Marked || words[0].Key != "1:1:2" {
 		t.Fatalf("cleared word revived: %+v", words)
 	}
 
@@ -149,17 +155,20 @@ func TestReaderPencilAccountSync(t *testing.T) {
 	if code := post(url.Values{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"60:9"}, "marked": {"0"}}); code != http.StatusNoContent {
 		t.Fatalf("clear verse: %d", code)
 	}
-	if verses := read().Pencil.Verses; len(verses) != 1 || verses[0] != "1:1" {
+	if verses := read().Pencil.Verses; len(verses) != 1 || verses[0].Verse != "1:1" {
 		t.Fatalf("verse not cleared: %+v", verses)
 	}
 
-	// Invalid marks, unknown verses, and non-canonical keys are rejected.
+	// Invalid marks, unknown verses, non-canonical keys, and unknown styles are rejected.
 	for _, values := range []url.Values{
 		{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"999:999"}, "marked": {"1"}},
 		{"action": {"pencil_set"}, "kind": {"word"}, "value": {"1:1"}, "marked": {"1"}},
 		{"action": {"pencil_set"}, "kind": {"word"}, "value": {"999:1:1"}, "marked": {"1"}},
 		{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"1:1"}, "marked": {"2"}},
-		{"action": {"pencil_import"}, "client_id": {"0123456789abcdef0123456789abcdef"}, "verses": {`["0:1"]`}, "words": {`[]`}},
+		{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"1:1"}, "marked": {"1"}, "style": {"scribble"}},
+		{"action": {"pencil_set"}, "kind": {"verse"}, "value": {"1:1"}, "marked": {"1"}, "color": {"gold"}},
+		{"action": {"pencil_import"}, "client_id": {"0123456789abcdef0123456789abcdef"}, "verses": {`[{"verse":"0:1"}]`}, "words": {`[]`}},
+		{"action": {"pencil_import"}, "client_id": {"0123456789abcdef0123456789abcdef"}, "verses": {`[]`}, "words": {`[{"key":"1:1:1","marked":false}]`}},
 		{"action": {"pencil_import"}, "client_id": {"not-a-client"}, "verses": {`[]`}, "words": {`[]`}},
 	} {
 		if code := post(values); code != http.StatusBadRequest {
@@ -176,17 +185,16 @@ func TestReaderPencilAccountSync(t *testing.T) {
 
 func TestReaderPencilImportSeparatesBrowsers(t *testing.T) {
 	s := newTestServer(t)
-	browser := func(client, verses string) error {
-		var list []string
-		if err := json.Unmarshal([]byte(verses), &list); err != nil {
-			return err
-		}
-		return s.db.ImportReaderPencil("user", client, list, nil)
+	browser := func(client string, verses []db.PencilVerse) error {
+		return s.db.ImportReaderPencil("user", client, verses, nil)
 	}
-	if err := browser("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", `["1:1"]`); err != nil {
+	plain := func(verse string) db.PencilVerse {
+		return db.PencilVerse{Verse: verse, Style: "underline", Color: "ink"}
+	}
+	if err := browser("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", []db.PencilVerse{plain("1:1")}); err != nil {
 		t.Fatal(err)
 	}
-	if err := browser("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", `["1:1","60:8"]`); err != nil {
+	if err := browser("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", []db.PencilVerse{plain("1:1"), plain("60:8")}); err != nil {
 		t.Fatal(err)
 	}
 	state, err := s.db.ReaderState("user")
@@ -194,12 +202,12 @@ func TestReaderPencilImportSeparatesBrowsers(t *testing.T) {
 		t.Fatalf("two browsers: %+v %v", state.Pencil, err)
 	}
 	for _, verse := range []string{"1:1", "60:8"} {
-		if err := s.db.SetPencilVerse("user", verse, false); err != nil {
+		if err := s.db.SetPencilVerse("user", verse, "underline", "ink", false); err != nil {
 			t.Fatal(err)
 		}
 	}
 	// Re-importing an already-recorded browser mark does not restore it.
-	if err := browser("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", `["1:1"]`); err != nil {
+	if err := browser("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", []db.PencilVerse{plain("1:1")}); err != nil {
 		t.Fatal(err)
 	}
 	if state, _ = s.db.ReaderState("user"); len(state.Pencil.Verses) != 0 {

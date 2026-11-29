@@ -8,17 +8,33 @@ type ReaderBookmark struct {
 	Verse string `json:"verse"`
 }
 
+// PencilStyle values are shared with the reader and validated by the server.
+const (
+	PencilStyleUnderline = "underline"
+	PencilStyleHighlight = "highlight"
+	PencilColorInk       = "ink"
+)
+
+// PencilVerse is one marked verse with its chosen style and colour.
+type PencilVerse struct {
+	Verse string `json:"verse"`
+	Style string `json:"style"`
+	Color string `json:"color"`
+}
+
 // PencilWord is one explicit per-word pencil state inside an account.
 type PencilWord struct {
 	Key    string `json:"key"`
 	Marked bool   `json:"marked"`
+	Style  string `json:"style"`
+	Color  string `json:"color"`
 }
 
 // ReaderPencil mirrors the browser pencil layer: marked verses plus explicit
 // per-word overrides. A false override removes one word from a marked verse.
 type ReaderPencil struct {
-	Verses []string     `json:"verses"`
-	Words  []PencilWord `json:"words"`
+	Verses []PencilVerse `json:"verses"`
+	Words  []PencilWord  `json:"words"`
 }
 
 type ReaderState struct {
@@ -28,7 +44,7 @@ type ReaderState struct {
 }
 
 func (s *Store) ReaderState(user string) (ReaderState, error) {
-	state := ReaderState{Bookmarks: []ReaderBookmark{}, Pencil: ReaderPencil{Verses: []string{}, Words: []PencilWord{}}}
+	state := ReaderState{Bookmarks: []ReaderBookmark{}, Pencil: ReaderPencil{Verses: []PencilVerse{}, Words: []PencilWord{}}}
 	rows, err := s.db.Query(`SELECT page, verse FROM reader_bookmarks WHERE user_id = ? ORDER BY page, verse`, user)
 	if err != nil {
 		return state, err
@@ -107,14 +123,14 @@ func (s *Store) SetReaderPosition(user string, page int) error {
 }
 
 func (s *Store) readerPencil(user string, pencil *ReaderPencil) error {
-	rows, err := s.db.Query(`SELECT verse FROM reader_pencil_verses WHERE user_id = ? ORDER BY verse`, user)
+	rows, err := s.db.Query(`SELECT verse, style, color FROM reader_pencil_verses WHERE user_id = ? ORDER BY verse`, user)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var verse string
-		if err = rows.Scan(&verse); err != nil {
+		var verse PencilVerse
+		if err = rows.Scan(&verse.Verse, &verse.Style, &verse.Color); err != nil {
 			return err
 		}
 		pencil.Verses = append(pencil.Verses, verse)
@@ -122,14 +138,14 @@ func (s *Store) readerPencil(user string, pencil *ReaderPencil) error {
 	if err = rows.Err(); err != nil {
 		return err
 	}
-	words, err := s.db.Query(`SELECT word_key, marked FROM reader_pencil_words WHERE user_id = ? ORDER BY word_key`, user)
+	words, err := s.db.Query(`SELECT word_key, marked, style, color FROM reader_pencil_words WHERE user_id = ? ORDER BY word_key`, user)
 	if err != nil {
 		return err
 	}
 	defer words.Close()
 	for words.Next() {
 		var word PencilWord
-		if err = words.Scan(&word.Key, &word.Marked); err != nil {
+		if err = words.Scan(&word.Key, &word.Marked, &word.Style, &word.Color); err != nil {
 			return err
 		}
 		pencil.Words = append(pencil.Words, word)
@@ -139,7 +155,7 @@ func (s *Store) readerPencil(user string, pencil *ReaderPencil) error {
 
 // SetPencilVerse marks or clears a whole verse for one account. Toggling a
 // verse also clears its explicit per-word states, matching the reader model.
-func (s *Store) SetPencilVerse(user, verse string, marked bool) error {
+func (s *Store) SetPencilVerse(user, verse, style, color string, marked bool) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -149,7 +165,7 @@ func (s *Store) SetPencilVerse(user, verse string, marked bool) error {
 		return err
 	}
 	if marked {
-		_, err = tx.Exec(`INSERT OR IGNORE INTO reader_pencil_verses(user_id,verse) VALUES(?,?)`, user, verse)
+		_, err = tx.Exec(`INSERT INTO reader_pencil_verses(user_id,verse,style,color) VALUES(?,?,?,?) ON CONFLICT(user_id,verse) DO UPDATE SET style=excluded.style, color=excluded.color`, user, verse, style, color)
 	} else {
 		_, err = tx.Exec(`DELETE FROM reader_pencil_verses WHERE user_id=? AND verse=?`, user, verse)
 	}
@@ -161,26 +177,26 @@ func (s *Store) SetPencilVerse(user, verse string, marked bool) error {
 
 // SetPencilWord stores an explicit per-word state, including clearing one word
 // inside a marked verse.
-func (s *Store) SetPencilWord(user, key string, marked bool) error {
+func (s *Store) SetPencilWord(user, key, style, color string, marked bool) error {
 	value := 0
 	if marked {
 		value = 1
 	}
-	_, err := s.db.Exec(`INSERT INTO reader_pencil_words(user_id,word_key,marked) VALUES(?,?,?) ON CONFLICT(user_id,word_key) DO UPDATE SET marked=excluded.marked`, user, key, value)
+	_, err := s.db.Exec(`INSERT INTO reader_pencil_words(user_id,word_key,marked,style,color) VALUES(?,?,?,?,?) ON CONFLICT(user_id,word_key) DO UPDATE SET marked=excluded.marked, style=excluded.style, color=excluded.color`, user, key, value, style, color)
 	return err
 }
 
 // ImportReaderPencil adds marks from a guest browser to an account. It is
 // idempotent per user, browser installation, and mark, and it never removes an
 // existing account mark or flips an explicit per-word state.
-func (s *Store) ImportReaderPencil(user, client string, verses, words []string) error {
+func (s *Store) ImportReaderPencil(user, client string, verses []PencilVerse, words []PencilWord) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 	for _, verse := range verses {
-		result, err := tx.Exec(`INSERT OR IGNORE INTO reader_imports(user_id, client_id) VALUES (?, ?)`, user, client+":pencil-verse:"+verse)
+		result, err := tx.Exec(`INSERT OR IGNORE INTO reader_imports(user_id, client_id) VALUES (?, ?)`, user, client+":pencil-verse:"+verse.Verse)
 		if err != nil {
 			return err
 		}
@@ -189,13 +205,13 @@ func (s *Store) ImportReaderPencil(user, client string, verses, words []string) 
 			return err
 		}
 		if count != 0 {
-			if _, err = tx.Exec(`INSERT OR IGNORE INTO reader_pencil_verses(user_id,verse) VALUES(?,?)`, user, verse); err != nil {
+			if _, err = tx.Exec(`INSERT OR IGNORE INTO reader_pencil_verses(user_id,verse,style,color) VALUES(?,?,?,?)`, user, verse.Verse, verse.Style, verse.Color); err != nil {
 				return err
 			}
 		}
 	}
-	for _, key := range words {
-		result, err := tx.Exec(`INSERT OR IGNORE INTO reader_imports(user_id, client_id) VALUES (?, ?)`, user, client+":pencil-word:"+key)
+	for _, word := range words {
+		result, err := tx.Exec(`INSERT OR IGNORE INTO reader_imports(user_id, client_id) VALUES (?, ?)`, user, client+":pencil-word:"+word.Key)
 		if err != nil {
 			return err
 		}
@@ -204,7 +220,7 @@ func (s *Store) ImportReaderPencil(user, client string, verses, words []string) 
 			return err
 		}
 		if count != 0 {
-			if _, err = tx.Exec(`INSERT OR IGNORE INTO reader_pencil_words(user_id,word_key,marked) VALUES(?,?,1)`, user, key); err != nil {
+			if _, err = tx.Exec(`INSERT OR IGNORE INTO reader_pencil_words(user_id,word_key,marked,style,color) VALUES(?,?,1,?,?)`, user, word.Key, word.Style, word.Color); err != nil {
 				return err
 			}
 		}

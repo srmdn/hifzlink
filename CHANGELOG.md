@@ -13,6 +13,9 @@ The format is inspired by Keep a Changelog.
   once per browser; marks are never removed by that import. Tiny per-account
   local caches keep unsent marks and retry them after a failed connection.
   Pencil mode itself is remembered per account and browser across reloads.
+  Marks can be plain underlines or coloured highlights, and every mark keeps
+  its style and colour in the browser and in the account.
+- Added juz and page details to the reader verse popup.
 - Added a reader menu for page and verse bookmarks and the last reading position,
   with browser storage for guests and account synchronization after sign-in.
   Bookmarks and reading position that fail to reach the account stay on the

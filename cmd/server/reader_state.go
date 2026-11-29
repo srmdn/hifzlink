@@ -15,6 +15,23 @@ import (
 var readerClientID = regexp.MustCompile(`^[a-f0-9]{32}$`)
 var readerPencilWord = regexp.MustCompile(`^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,2}$`)
 
+var readerPencilStyles = map[string]bool{db.PencilStyleUnderline: true, db.PencilStyleHighlight: true}
+var readerPencilColors = map[string]bool{
+	db.PencilColorInk: true, "yellow": true, "green": true, "blue": true, "pink": true, "purple": true,
+}
+
+// readerPencilStyle returns a validated style and colour, falling back to the
+// plain pencil when the fields are omitted.
+func readerPencilStyle(style, color string) (string, string, bool) {
+	if style == "" {
+		style = db.PencilStyleUnderline
+	}
+	if color == "" {
+		color = db.PencilColorInk
+	}
+	return style, color, readerPencilStyles[style] && readerPencilColors[color]
+}
+
 // validVerseReference accepts only canonical "surah:ayah" references present in
 // the local Quran dataset.
 func (s *server) validVerseReference(ref string) bool {
@@ -105,7 +122,8 @@ func (s *server) handleReaderState(w http.ResponseWriter, r *http.Request) {
 		}
 		err = s.db.ImportReaderState(sess.UserID, client, bookmarks, page)
 	case "pencil_import":
-		var verses, words []string
+		var verses []db.PencilVerse
+		var words []db.PencilWord
 		client := r.FormValue("client_id")
 		if !readerClientID.MatchString(client) ||
 			json.Unmarshal([]byte(r.FormValue("verses")), &verses) != nil ||
@@ -114,30 +132,35 @@ func (s *server) handleReaderState(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid pencil import", http.StatusBadRequest)
 			return
 		}
-		for _, verse := range verses {
-			if !s.validVerseReference(verse) {
+		for i, verse := range verses {
+			style, color, ok := readerPencilStyle(verse.Style, verse.Color)
+			if !ok || !s.validVerseReference(verse.Verse) {
 				http.Error(w, "invalid pencil verse", http.StatusBadRequest)
 				return
 			}
+			verses[i].Style, verses[i].Color = style, color
 		}
-		for _, key := range words {
-			if !s.validPencilWordReference(key) {
+		for i, word := range words {
+			style, color, ok := readerPencilStyle(word.Style, word.Color)
+			if !ok || !word.Marked || !s.validPencilWordReference(word.Key) {
 				http.Error(w, "invalid pencil word", http.StatusBadRequest)
 				return
 			}
+			words[i].Style, words[i].Color = style, color
 		}
 		err = s.db.ImportReaderPencil(sess.UserID, client, verses, words)
 	case "pencil_set":
 		kind, value, marked := r.FormValue("kind"), r.FormValue("value"), r.FormValue("marked")
+		style, color, styleOK := readerPencilStyle(r.FormValue("style"), r.FormValue("color"))
 		if marked != "0" && marked != "1" {
 			http.Error(w, "invalid pencil state", http.StatusBadRequest)
 			return
 		}
 		switch {
-		case kind == "verse" && s.validVerseReference(value):
-			err = s.db.SetPencilVerse(sess.UserID, value, marked == "1")
-		case kind == "word" && s.validPencilWordReference(value):
-			err = s.db.SetPencilWord(sess.UserID, value, marked == "1")
+		case kind == "verse" && styleOK && s.validVerseReference(value):
+			err = s.db.SetPencilVerse(sess.UserID, value, style, color, marked == "1")
+		case kind == "word" && styleOK && s.validPencilWordReference(value):
+			err = s.db.SetPencilWord(sess.UserID, value, style, color, marked == "1")
 		default:
 			http.Error(w, "invalid pencil mark", http.StatusBadRequest)
 			return

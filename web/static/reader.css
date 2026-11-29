@@ -40,3 +40,24 @@
 }
 
 .reader-menu button:not(.reader-dialog-head button){border:1px solid #cbdad0;background:#fff;border-radius:7px;padding:9px 13px;color:#175d4e;font-size:13px;font-weight:700;cursor:pointer}.reader-menu>button{margin:4px 8px 4px 0}.reader-menu-note,.reader-menu [data-menu-status]{font-size:13px;color:#657b6d}.reader-menu h3{margin-top:24px}.reader-bookmarks{list-style:none;margin:0;padding:0}.reader-bookmarks li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #e0e9e2;padding:8px 0}.reader-bookmarks li button:first-child{text-align:left;flex:1}
+
+/* Verse popup metadata follows the reference: juz and page next to the title. */
+.reader-dialog-meta { margin: 2px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6c8174; }
+
+/* Pencil style picker and highlighter layer follow the approved reader menu. */
+.reader-menu .reader-pencil-styles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.reader-menu .reader-pencil-styles[hidden] { display: none; }
+.reader-pencil-label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6c8174; }
+.reader-menu .reader-pencil-styles > button { padding: 6px 10px; font-size: 12px; }
+.reader-menu .reader-pencil-styles > button[aria-pressed="true"] { background: #e6f1e9; border-color: #86ad98; }
+.reader-pencil-colors { display: inline-flex; gap: 6px; }
+.reader-menu .reader-pencil-colors button { width: 24px; height: 24px; padding: 2px; border-radius: 50%; border: 2px solid #dfe7e1; background: #fff; }
+.reader-pencil-colors button span { display: block; width: 100%; height: 100%; border-radius: 50%; background: currentColor; }
+.reader-pencil-colors button[data-pencil-color="ink"] { color: #58615c; }
+.reader-pencil-colors button[data-pencil-color="yellow"] { color: #e3c34a; }
+.reader-pencil-colors button[data-pencil-color="green"] { color: #4f9d69; }
+.reader-pencil-colors button[data-pencil-color="blue"] { color: #4a7fb5; }
+.reader-pencil-colors button[data-pencil-color="pink"] { color: #c76a9a; }
+.reader-pencil-colors button[data-pencil-color="purple"] { color: #8a6fb0; }
+.reader-menu .reader-pencil-colors button[aria-pressed="true"] { border-color: #175d4e; box-shadow: 0 0 0 2px #175d4e26; }
+.pencil-highlight { opacity: .34; pointer-events: none; }
