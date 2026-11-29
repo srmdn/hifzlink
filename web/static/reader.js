@@ -726,6 +726,11 @@
   async function loadPage(next, push = true) {
     if (!Number.isInteger(next) || next < 1 || next > 604) return;
     hideWordTip();
+    // Do not leave the previous page's translations under a page that is loading.
+    if (translationsOn) {
+      translationsList?.replaceChildren();
+      if (translationsStatus) translationsStatus.textContent = copy('Loading translation…', 'Memuat terjemahan…');
+    }
     // A Madinah spread begins on an odd page: odd on the right, even on the left.
     const requestedPage = next;
     if (spread && spreadViewport.matches && next % 2 === 0) next -= 1;
