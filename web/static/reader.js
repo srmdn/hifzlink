@@ -15,7 +15,11 @@
   const bookmarkKey = 'hifzlink.reading-bookmark.v1';
   const bookmarksKey = 'hifzlink.reading-bookmarks.v2';
   const positionKey = 'hifzlink.reading-position.v1';
-  const pencilKey = 'hifzlink.pencil-marks.hafs-kfgqpc-1441.v1';
+  const pencilBaseKey = 'hifzlink.pencil-marks.hafs-kfgqpc-1441.v1';
+  const pencilOfferedKey = 'hifzlink.pencil-guest-offered.v1';
+  const pencilScope = root.dataset.readerPencilScope || '';
+  const pencilKey = pencilScope ? `${pencilBaseKey}:${pencilScope}` : pencilBaseKey;
+  const pencilPendingKey = pencilScope ? `hifzlink.pencil-pending.v1:${pencilScope}` : '';
   const menu = document.querySelector('[data-reader-menu]');
   const account = root.dataset.readerAccount === 'true';
   let accountBookmarks = [], accountQueue = Promise.resolve(), accountReady = null;
@@ -44,46 +48,102 @@
     root.querySelectorAll('.pencil-verse').forEach(hit => hit.setAttribute('aria-pressed', String(pencilVerseMarked(hit.dataset.verse))));
   }
   function pencilNotice(message) { pencilStatus.hidden = !message; pencilStatus.textContent = message || ''; }
-  const pencilHelp = () => copy('Pencil mode: tap a word or verse number. Marks are saved in this browser.', 'Mode pensil: ketuk kata atau nomor ayat. Tanda tersimpan di browser ini.');
+  const pencilHelp = () => account
+    ? copy('Pencil mode: tap a word or verse number. Marks sync to this account; marks already in this browser were kept.', 'Mode pensil: ketuk kata atau nomor ayat. Tanda disinkronkan ke akun ini; tanda yang sudah ada di browser ini dipertahankan.')
+    : copy('Pencil mode: tap a word or verse number. Marks are saved in this browser.', 'Mode pensil: ketuk kata atau nomor ayat. Tanda tersimpan di browser ini.');
   const pencilError = () => copy('Pencil marks could not be saved or read. Check browser storage and try again; existing marks have not been overwritten.', 'Tanda pensil tidak dapat disimpan atau dibaca. Periksa penyimpanan browser dan coba lagi; tanda yang ada tidak ditimpa.');
-  function readPencil() {
-    const raw = localStorage.getItem(pencilKey);
+  const pencilPendingError = () => copy('Pencil marks are saved on this device but not yet in your account. They will be sent again when the connection works.', 'Tanda pensil tersimpan di perangkat ini tetapi belum masuk akun. Akan dicoba lagi saat koneksi pulih.');
+  const pencilAccountError = () => copy('Pencil marks from your account could not be loaded. Marks on this device are kept; try again when the connection works.', 'Tanda pensil dari akun tidak dapat dimuat. Tanda di perangkat ini tetap ada; coba lagi saat koneksi pulih.');
+  const verseKeyPattern = /^[1-9]\d{0,2}:[1-9]\d{0,2}$/;
+  const wordKeyPattern = /^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,2}$/;
+  function readPencil(key = pencilKey) {
+    const raw = localStorage.getItem(key);
     if (raw === null) return {verses:new Set(), overrides:new Map()};
     const data = JSON.parse(raw);
-    const verseKey = /^[1-9]\d{0,2}:[1-9]\d{0,2}$/;
-    const wordKey = /^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,2}$/;
-    if (!data || data.version !== 1 || data.edition !== 'hafs-kfgqpc-1441' || !Array.isArray(data.verses) || !Array.isArray(data.overrides) || !data.verses.every(v => typeof v === 'string' && verseKey.test(v)) || !data.overrides.every(item => Array.isArray(item) && item.length === 2 && typeof item[0] === 'string' && wordKey.test(item[0]) && typeof item[1] === 'boolean') || new Set(data.verses).size !== data.verses.length || new Set(data.overrides.map(item => item[0])).size !== data.overrides.length) throw new Error('Invalid pencil marks');
+    if (!data || data.version !== 1 || data.edition !== 'hafs-kfgqpc-1441' || !Array.isArray(data.verses) || !Array.isArray(data.overrides) || !data.verses.every(v => typeof v === 'string' && verseKeyPattern.test(v)) || !data.overrides.every(item => Array.isArray(item) && item.length === 2 && typeof item[0] === 'string' && wordKeyPattern.test(item[0]) && typeof item[1] === 'boolean') || new Set(data.verses).size !== data.verses.length || new Set(data.overrides.map(item => item[0])).size !== data.overrides.length) throw new Error('Invalid pencil marks');
     return {verses:new Set(data.verses), overrides:new Map(data.overrides)};
   }
+  const pencilJSON = state => JSON.stringify({version:1, edition:'hafs-kfgqpc-1441', verses:[...state.verses], overrides:[...state.overrides]});
   function applyPencil(state) {
     pencilVerses.clear(); state.verses.forEach(verse => pencilVerses.add(verse));
     pencilOverrides.clear(); state.overrides.forEach((value, key) => pencilOverrides.set(key, value));
     updatePencil();
   }
+  // Account state is read defensively so one malformed entry cannot drop the rest.
+  function pencilFromAccount(pencil) {
+    const state = {verses:new Set(), overrides:new Map()};
+    if (!pencil || !Array.isArray(pencil.verses) || !Array.isArray(pencil.words)) return state;
+    for (const verse of pencil.verses) if (typeof verse === 'string' && verseKeyPattern.test(verse)) state.verses.add(verse);
+    for (const word of pencil.words) if (word && typeof word.key === 'string' && wordKeyPattern.test(word.key) && typeof word.marked === 'boolean') state.overrides.set(word.key, word.marked);
+    return state;
+  }
+  function cachePencil(state) {
+    try { localStorage.setItem(pencilKey, pencilJSON(state)); } catch (_) { pencilStorageProblem = true; pencilNotice(pencilError()); }
+  }
   function refreshPencilFromStorage() {
     try { applyPencil(readPencil()); pencilStorageProblem = false; pencilNotice(pencilMode ? pencilHelp() : ''); return true; }
     catch (_) { pencilStorageProblem = true; pencilNotice(pencilError()); return false; }
   }
+  function readPencilPending() {
+    if (!pencilPendingKey) return [];
+    try {
+      const list = JSON.parse(localStorage.getItem(pencilPendingKey));
+      if (!Array.isArray(list)) return [];
+      return list.filter(item => item && (item.kind === 'verse' ? verseKeyPattern.test(item.value) : item.kind === 'word' && wordKeyPattern.test(item.value)) && typeof item.marked === 'boolean');
+    } catch (_) { return []; }
+  }
+  function writePencilPending(list) {
+    if (!pencilPendingKey) return;
+    try { localStorage.setItem(pencilPendingKey, JSON.stringify(list)); } catch (_) { pencilStorageProblem = true; pencilNotice(pencilError()); }
+  }
+  const sameMark = (a, b) => a.kind === b.kind && a.value === b.value && a.marked === b.marked;
+  function queuePencilPending(mark) {
+    const list = readPencilPending().filter(item => item.kind !== mark.kind || item.value !== mark.value);
+    list.push(mark); writePencilPending(list);
+  }
+  async function syncPencil(mark) {
+    const fields = {kind:mark.kind, value:mark.value, marked:mark.marked ? '1' : '0'};
+    try {
+      // Direct request: pending writes are flushed from inside accountReady, so
+      // queuing behind accountReady here would wait on itself.
+      await accountRequest('pencil_set', fields);
+      const list = readPencilPending(), kept = list.filter(item => !sameMark(item, mark));
+      if (kept.length !== list.length) writePencilPending(kept);
+      if (pencilMode) pencilNotice(pencilHelp());
+      return true;
+    } catch (_) {
+      queuePencilPending(mark);
+      pencilNotice(pencilPendingError());
+      return false;
+    }
+  }
+  // Failed writes are retried in order before the account state is read again.
+  async function flushPencilPending() {
+    for (const mark of readPencilPending()) await syncPencil(mark);
+  }
   function writePencilChange(change) {
     const operation = async () => {
+      let posted = null;
       const commit = () => {
         const state = readPencil();
-        change(state);
-        localStorage.setItem(pencilKey, JSON.stringify({version:1, edition:'hafs-kfgqpc-1441', verses:[...state.verses], overrides:[...state.overrides]}));
+        posted = change(state) || null;
+        localStorage.setItem(pencilKey, pencilJSON(state));
         applyPencil(state); pencilStorageProblem = false; pencilNotice(pencilMode ? pencilHelp() : '');
       };
       if (navigator.locks?.request) await navigator.locks.request(pencilKey, commit);
       else commit();
+      if (posted && account) await syncPencil(posted);
     };
     const task = pencilQueue.then(operation);
     pencilQueue = task.catch(() => { pencilStorageProblem = true; pencilNotice(pencilError()); });
   }
   function togglePencilWord(key) {
     writePencilChange(state => {
-      const marked = state.overrides.has(key) ? state.overrides.get(key) : state.verses.has(verseForWord(key));
-      const inherited = state.verses.has(verseForWord(key));
+      const verse = verseForWord(key), inherited = state.verses.has(verse);
+      const marked = state.overrides.has(key) ? state.overrides.get(key) : inherited;
       const next = !marked;
       if (next === inherited) state.overrides.delete(key); else state.overrides.set(key, next);
+      return {kind:'word', value:key, marked:next};
     });
   }
   function togglePencilVerse(verse) {
@@ -91,6 +151,7 @@
       const complete = state.verses.has(verse) && !Array.from(state.overrides).some(([key, value]) => verseForWord(key) === verse && !value);
       if (complete) state.verses.delete(verse); else state.verses.add(verse);
       for (const key of state.overrides.keys()) if (verseForWord(key) === verse) state.overrides.delete(key);
+      return {kind:'verse', value:verse, marked:!complete};
     });
   }
   function activateHit(hit, action) {
@@ -157,6 +218,15 @@
       }
     } finally { if (target.dataset.pencilLoading === String(current)) delete target.dataset.pencilLoading; }
   }
+  // Load the pencil layer on visible pages that do not have one yet.
+  function refreshPencilLayers(force = false) {
+    if (!force && !pencilVerses.size && !Array.from(pencilOverrides.values()).some(Boolean)) return;
+    for (const target of [mushaf, secondMushaf]) {
+      if (target.hidden) continue;
+      const n = Number(target.dataset.readerPage);
+      if (validPage(n)) loadPencil(target, n, request);
+    }
+  }
   const hasSecondPage = () => spread && spreadViewport.matches && page < 604;
   const pageStep = () => hasSecondPage() ? 2 : 1;
   const validPage = n => Number.isInteger(n) && n >= 1 && n <= 604;
@@ -189,7 +259,33 @@
     if (!response.ok) throw new Error('Account unavailable');
     const state = await response.json();
     accountBookmarks = state.bookmarks.map(b => ({page:b.page, verse:b.verse || null}));
+    // Pending writes are still unsynced, so the account copy would hide them.
+    if (!readPencilPending().length) {
+      const pencil = pencilFromAccount(state.pencil);
+      cachePencil(pencil); applyPencil(pencil); refreshPencilLayers();
+    }
     return state;
+  }
+  // Guest marks reach an account once per browser. Marks added as a guest later
+  // are offered on the next sign-in, while account marks never move sideways to
+  // another account on the same browser.
+  function readOfferedPencil() {
+    try {
+      const list = JSON.parse(localStorage.getItem(pencilOfferedKey));
+      return new Set(Array.isArray(list) ? list.filter(item => typeof item === 'string') : []);
+    } catch (_) { return new Set(); }
+  }
+  async function importGuestPencil(client) {
+    const guest = readPencil(pencilBaseKey), offered = readOfferedPencil();
+    const verses = [...guest.verses].filter(verse => !offered.has(`v:${verse}`));
+    const words = [...guest.overrides].filter(([key, marked]) => marked && !offered.has(`w:${key}`)).map(([key]) => key);
+    if (!verses.length && !words.length) return;
+    for (let i = 0; i < Math.max(verses.length, words.length); i += 500) {
+      await accountRequest('pencil_import', {client_id:client, verses:JSON.stringify(verses.slice(i, i + 500)), words:JSON.stringify(words.slice(i, i + 500))});
+    }
+    verses.forEach(verse => offered.add(`v:${verse}`));
+    words.forEach(key => offered.add(`w:${key}`));
+    try { localStorage.setItem(pencilOfferedKey, JSON.stringify([...offered])); } catch (_) { pencilStorageProblem = true; }
   }
   if (account) {
     accountReady = (async () => {
@@ -203,10 +299,12 @@
       for (let i = 0; i < Math.max(1, imports.length); i += 100) {
         await accountRequest('import', {client_id:client, page:initialPosition, bookmarks:JSON.stringify(imports.slice(i, i + 100))});
       }
+      await importGuestPencil(client);
+      await flushPencilPending();
       const state = await refreshAccount();
       if (!positionChanged && validPage(state.page)) continuePage = state.page;
     })();
-    accountReady.catch(() => {});
+    accountReady.catch(() => { pencilNotice(pencilAccountError()); });
   }
   function queueAccount(action) {
     const task = accountQueue.then(async () => { await accountReady; await action(); });
@@ -392,12 +490,7 @@
     toolsButton.textContent = pencilMode ? copy('Tools · Pencil on', 'Alat · Pensil aktif') : copy('Tools', 'Alat');
     pencilNotice(pencilStorageProblem ? pencilError() : pencilMode ? pencilHelp() : '');
     menu.close();
-    if (pencilMode) {
-      for (const target of [mushaf, secondMushaf]) {
-        const n = Number(target.dataset.readerPage);
-        if (!target.hidden && validPage(n)) loadPencil(target, n, request);
-      }
-    }
+    if (pencilMode) refreshPencilLayers(true);
   });
   menu.querySelector('[data-close-reader-menu]').addEventListener('click', () => menu.close());
   menu.addEventListener('click', e => { if (e.target === menu) menu.close(); });
@@ -414,13 +507,9 @@
   window.addEventListener('storage', event => {
     if (event.key !== pencilKey && event.key !== null) return;
     if (!refreshPencilFromStorage()) return;
-    if (pencilVerses.size || Array.from(pencilOverrides.values()).some(Boolean)) {
-      for (const target of [mushaf, secondMushaf]) {
-        const n = Number(target.dataset.readerPage);
-        if (!target.hidden && validPage(n)) loadPencil(target, n, request);
-      }
-    }
+    refreshPencilLayers();
   });
+  window.addEventListener('online', () => { if (account) flushPencilPending(); });
   refreshPencilFromStorage();
   loadPage(page,false);
 })();

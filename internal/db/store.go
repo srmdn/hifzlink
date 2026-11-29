@@ -102,6 +102,8 @@ func Open(path string) (*Store, error) {
     );
     CREATE TABLE IF NOT EXISTS reader_positions (user_id TEXT PRIMARY KEY, page INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS reader_imports (user_id TEXT NOT NULL, client_id TEXT NOT NULL, PRIMARY KEY(user_id, client_id));
+    CREATE TABLE IF NOT EXISTS reader_pencil_verses (user_id TEXT NOT NULL, verse TEXT NOT NULL, PRIMARY KEY(user_id, verse));
+    CREATE TABLE IF NOT EXISTS reader_pencil_words (user_id TEXT NOT NULL, word_key TEXT NOT NULL, marked INTEGER NOT NULL, PRIMARY KEY(user_id, word_key));
 	CREATE TABLE IF NOT EXISTS relations (
 		id INTEGER PRIMARY KEY,
 		ayah1_surah INTEGER NOT NULL,

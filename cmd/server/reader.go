@@ -35,7 +35,8 @@ func (s *server) handleQuranReader(w http.ResponseWriter, r *http.Request) {
 		page = n
 	}
 	var collections []db.Collection
-	if sess, ok := s.currentSession(r); ok {
+	sess, signedIn := s.currentSession(r)
+	if signedIn {
 		var err error
 		collections, err = s.db.Collections(sess.UserID)
 		if err != nil {
@@ -48,6 +49,9 @@ func (s *server) handleQuranReader(w http.ResponseWriter, r *http.Request) {
 		surahs = append(surahs, readerSurah{Number: i + 1, Name: s.quran.SurahName(i + 1), Page: startPage})
 	}
 	data := s.learningData(r, map[string]any{"ReaderSurahs": surahs, "Title": "Quran reader | hifzlink", "Description": "Read the Quran and explore similar verses.", "ReaderPage": page, "Collections": collections, "SavedStatus": r.URL.Query().Get("saved")})
+	if signedIn {
+		data["ReaderPencilScope"] = readerPencilScope(sess.UserID)
+	}
 	data["LearningSection"] = "quran"
 	data["CanonicalURL"] = fmt.Sprintf("https://%s/quran?page=%d", r.Host, page)
 	s.render(w, "reader.html", data)

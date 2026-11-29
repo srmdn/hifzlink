@@ -124,6 +124,10 @@ Primary tables:
   notes are excluded from public relation data.
 - `reader_bookmarks`, `reader_positions`, and `reader_imports`: account-scoped
   reading bookmarks, last position, and idempotent imports from guest browsers.
+- `reader_pencil_verses` and `reader_pencil_words`: account-scoped pencil marks,
+  including explicit per-word state that clears one word inside a marked verse.
+  Guest marks are imported additively once per browser and never delete account
+  marks.
 - `users`: Google subject identifier, verified email, profile name, and sign-in
   timestamps.
 - `sessions`: expiring HifzLink sessions. Google OAuth tokens are not retained.

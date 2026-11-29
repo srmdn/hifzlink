@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"regexp"
@@ -11,15 +13,12 @@ import (
 )
 
 var readerClientID = regexp.MustCompile(`^[a-f0-9]{32}$`)
+var readerPencilWord = regexp.MustCompile(`^[1-9]\d{0,2}:[1-9]\d{0,2}:[1-9]\d{0,2}$`)
 
-func (s *server) validReaderBookmark(b db.ReaderBookmark) bool {
-	if b.Page < 1 || b.Page > 604 {
-		return false
-	}
-	if b.Verse == "" {
-		return true
-	}
-	parts := strings.Split(b.Verse, ":")
+// validVerseReference accepts only canonical "surah:ayah" references present in
+// the local Quran dataset.
+func (s *server) validVerseReference(ref string) bool {
+	parts := strings.Split(ref, ":")
 	if len(parts) != 2 {
 		return false
 	}
@@ -30,6 +29,32 @@ func (s *server) validReaderBookmark(b db.ReaderBookmark) bool {
 	}
 	_, ok := s.quran.Get(surah, ayah)
 	return ok
+}
+
+// validPencilWordReference accepts only "surah:ayah:word" keys whose verse is
+// part of the local Quran dataset.
+func (s *server) validPencilWordReference(key string) bool {
+	if !readerPencilWord.MatchString(key) {
+		return false
+	}
+	return s.validVerseReference(key[:strings.LastIndex(key, ":")])
+}
+
+// readerPencilScope namespaces browser pencil marks per account without
+// exposing the account identifier to page scripts.
+func readerPencilScope(user string) string {
+	sum := sha256.Sum256([]byte("hifzlink-reader-pencil:" + user))
+	return hex.EncodeToString(sum[:8])
+}
+
+func (s *server) validReaderBookmark(b db.ReaderBookmark) bool {
+	if b.Page < 1 || b.Page > 604 {
+		return false
+	}
+	if b.Verse == "" {
+		return true
+	}
+	return s.validVerseReference(b.Verse)
 }
 func (s *server) handleReaderState(w http.ResponseWriter, r *http.Request) {
 	sess, ok := s.currentSession(r)
@@ -79,6 +104,44 @@ func (s *server) handleReaderState(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		err = s.db.ImportReaderState(sess.UserID, client, bookmarks, page)
+	case "pencil_import":
+		var verses, words []string
+		client := r.FormValue("client_id")
+		if !readerClientID.MatchString(client) ||
+			json.Unmarshal([]byte(r.FormValue("verses")), &verses) != nil ||
+			json.Unmarshal([]byte(r.FormValue("words")), &words) != nil ||
+			len(verses) > 2000 || len(words) > 5000 {
+			http.Error(w, "invalid pencil import", http.StatusBadRequest)
+			return
+		}
+		for _, verse := range verses {
+			if !s.validVerseReference(verse) {
+				http.Error(w, "invalid pencil verse", http.StatusBadRequest)
+				return
+			}
+		}
+		for _, key := range words {
+			if !s.validPencilWordReference(key) {
+				http.Error(w, "invalid pencil word", http.StatusBadRequest)
+				return
+			}
+		}
+		err = s.db.ImportReaderPencil(sess.UserID, client, verses, words)
+	case "pencil_set":
+		kind, value, marked := r.FormValue("kind"), r.FormValue("value"), r.FormValue("marked")
+		if marked != "0" && marked != "1" {
+			http.Error(w, "invalid pencil state", http.StatusBadRequest)
+			return
+		}
+		switch {
+		case kind == "verse" && s.validVerseReference(value):
+			err = s.db.SetPencilVerse(sess.UserID, value, marked == "1")
+		case kind == "word" && s.validPencilWordReference(value):
+			err = s.db.SetPencilWord(sess.UserID, value, marked == "1")
+		default:
+			http.Error(w, "invalid pencil mark", http.StatusBadRequest)
+			return
+		}
 	case "add", "delete":
 		page, e := strconv.Atoi(r.FormValue("page"))
 		b := db.ReaderBookmark{Page: page, Verse: r.FormValue("verse")}
