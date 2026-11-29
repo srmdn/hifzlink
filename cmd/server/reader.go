@@ -13,6 +13,7 @@ type readerSurah struct {
 	Number int
 	Name   string
 	Page   int
+	Ayahs  int
 }
 
 // handleQuranReader serves the reader shell; verse text remains in the local dataset.
@@ -46,7 +47,7 @@ func (s *server) handleQuranReader(w http.ResponseWriter, r *http.Request) {
 	}
 	surahs := make([]readerSurah, 0, len(mushafSurahStartPages))
 	for i, startPage := range mushafSurahStartPages {
-		surahs = append(surahs, readerSurah{Number: i + 1, Name: s.quran.SurahName(i + 1), Page: startPage})
+		surahs = append(surahs, readerSurah{Number: i + 1, Name: s.quran.SurahName(i + 1), Page: startPage, Ayahs: s.quran.AyahCount(i + 1)})
 	}
 	data := s.learningData(r, map[string]any{"ReaderSurahs": surahs, "Title": "Quran reader | hifzlink", "Description": "Read the Quran and explore similar verses.", "ReaderPage": page, "Collections": collections, "SavedStatus": r.URL.Query().Get("saved")})
 	if signedIn {

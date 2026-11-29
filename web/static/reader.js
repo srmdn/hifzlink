@@ -33,6 +33,8 @@
   const pageURL = n => `/quran?page=${n}&lang=${encodeURIComponent(root.dataset.lang)}`;
   const make = (name, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', name); for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value); return el; };
   let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, spread = false, preferredSurah = null;
+  let audioRepeat = 1, audioEnd = 0, audioPause = false, audioRun = null;
+  const audioCache = new Map();
   let pencilMode = false;
   const pencilStyles = ['underline', 'highlight'], pencilColors = ['ink', 'yellow', 'green', 'blue', 'pink', 'purple'];
   const pencilInk = {stroke:'#58615c', fill:'#9aa4a0'};
@@ -624,9 +626,12 @@
     target.replaceChildren(error,retry);
   }
   async function openVerse(surah, ayah, versePage) {
-    const ref = `${surah}:${ayah}`; selected = ref; selectedPage = versePage;
-    const audio = document.querySelector('[data-verse-audio]'); audio.pause(); audio.removeAttribute('src'); audio.hidden = true;
+    const ref = `${surah}:${ayah}`;
+    stopAudio('');
+    selected = ref; selectedPage = versePage;
+    audioEnd = ayah;
     document.querySelector('[data-audio-status]').textContent = '';
+    renderAudioOptions();
     document.querySelector('#verse-title').textContent = ref;
     document.querySelector('[data-verse-text]').textContent = '';
     document.querySelector('[data-verse-translation]').textContent = '';
@@ -649,22 +654,131 @@
     } catch (_) { if (selected === ref) verseStatus.textContent = copy('Could not load this verse.','Ayat tidak dapat dimuat.'); }
   }
   surahSelect.addEventListener('change', () => { preferredSurah = Number(surahSelect.value); loadPage(Number(surahSelect.selectedOptions[0].dataset.page)); });
-  document.querySelector('[data-audio-toggle]').addEventListener('click', async () => {
-    if (!selected) return;
-    const ref = selected, audioStatus = document.querySelector('[data-audio-status]');
-    const audio = document.querySelector('[data-verse-audio]');
-    audioStatus.textContent = copy('Loading recitation…', 'Memuat bacaan…');
-    try {
-      const [surah, ayah] = ref.split(':');
-      const response = await fetch(`/api/ayah/${surah}/${ayah}/audio`);
-      if (!response.ok) throw new Error('Audio unavailable');
-      const data = await response.json(); if (selected !== ref || !dialog.open) return;
-      audio.src = data.audio_url; audio.hidden = false;
-      audioStatus.textContent = copy('Reciter: ', 'Qari: ') + data.reciter;
-      await audio.play().catch(() => {});
-    } catch (_) { if (selected === ref && dialog.open) audioStatus.textContent = copy('Recitation is unavailable right now.', 'Bacaan belum tersedia saat ini.'); }
+  const audioElement = () => document.querySelector('[data-verse-audio]');
+  const audioStatusEl = () => document.querySelector('[data-audio-status]');
+  function audioLimit() {
+    const surah = Number((selected || '0:0').split(':')[0]);
+    const option = Array.from(surahSelect.options).find(item => Number(item.value) === surah);
+    return Number(option?.dataset.ayahs || 0);
+  }
+  function renderAudioOptions() {
+    const options = document.querySelector('[data-audio-options]');
+    if (!options) return;
+    options.hidden = !selected;
+    options.querySelectorAll('[data-audio-repeat]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.audioRepeat) === audioRepeat)));
+    options.querySelector('[data-audio-pause]').setAttribute('aria-pressed', String(audioPause));
+    options.querySelector('[data-audio-end]').textContent = String(audioEnd || '–');
+    const start = Number((selected || '0:0').split(':')[1]), limit = audioLimit();
+    options.querySelectorAll('[data-audio-range]').forEach(button => {
+      const next = audioEnd + Number(button.dataset.audioRange);
+      button.disabled = next < start || (limit > 0 && next > limit);
+    });
+  }
+  function highlightAudio(ref) {
+    root.querySelectorAll('.mushaf-verse.is-playing').forEach(hit => hit.classList.remove('is-playing'));
+    if (ref) root.querySelector(`.mushaf-verse[data-ref="${ref}"]`)?.classList.add('is-playing');
+  }
+  function stopAudio(message) {
+    if (audioRun) { audioRun.cancelled = true; audioRun = null; }
+    const audio = audioElement();
+    if (audio) { audio.pause(); audio.removeAttribute('src'); audio.hidden = true; }
+    highlightAudio(null);
+    document.querySelector('[data-audio-toggle]').textContent = copy('Listen to verse', 'Dengarkan ayat');
+    if (message !== undefined) audioStatusEl().textContent = message;
+  }
+  const audioSleep = (ms, token) => new Promise(resolve => {
+    const started = Date.now();
+    const tick = () => {
+      if (token.cancelled || Date.now() - started >= ms) return resolve();
+      setTimeout(tick, 100);
+    };
+    tick();
   });
-  dialog.addEventListener('close', () => { const audio=document.querySelector('[data-verse-audio]'); audio.pause(); audio.removeAttribute('src'); audio.hidden=true; selected=null; });
+  async function fetchAudioData(ref) {
+    const cached = audioCache.get(ref);
+    if (cached) return cached;
+    const [surah, ayah] = ref.split(':');
+    const response = await fetch(`/api/ayah/${surah}/${ayah}/audio`);
+    if (!response.ok) throw new Error('Audio unavailable');
+    const data = await response.json();
+    audioCache.set(ref, data);
+    return data;
+  }
+  async function playAudioSequence() {
+    const ref = selected;
+    if (!ref) return;
+    const [surah, first] = ref.split(':').map(Number);
+    const last = Math.max(first, audioEnd || first);
+    const rounds = audioRepeat === 0 ? Infinity : audioRepeat;
+    const token = {cancelled:false};
+    audioRun = token;
+    const audio = audioElement(), status = audioStatusEl();
+    document.querySelector('[data-audio-toggle]').textContent = copy('Stop', 'Berhenti');
+    audio.hidden = true;
+    try {
+      for (let round = 1; round <= rounds; round += 1) {
+        for (let ayah = first; ayah <= last; ayah += 1) {
+          if (token.cancelled) return;
+          const current = `${surah}:${ayah}`;
+          status.textContent = copy('Loading recitation…', 'Memuat bacaan…');
+          const data = await fetchAudioData(current);
+          if (token.cancelled || selected !== ref || !dialog.open) return;
+          highlightAudio(current);
+          audio.src = data.audio_url;
+          const roundText = Number.isFinite(rounds) ? ` · ${round}/${rounds}` : '';
+          status.textContent = `${copy('Reciter: ', 'Qari: ')}${data.reciter} · ${current}${roundText}`;
+          await new Promise((resolve, reject) => {
+            const finish = () => { audio.removeEventListener('ended', finish); audio.removeEventListener('error', fail); resolve(); };
+            const fail = () => { audio.removeEventListener('ended', finish); audio.removeEventListener('error', fail); reject(new Error('audio failed')); };
+            audio.addEventListener('ended', finish);
+            audio.addEventListener('error', fail);
+            audio.play().catch(fail);
+          });
+          if (token.cancelled) return;
+          if (audioPause) await audioSleep(3000, token);
+        }
+      }
+      if (token.cancelled) return;
+      audioRun = null;
+      highlightAudio(null);
+      document.querySelector('[data-audio-toggle]').textContent = copy('Listen to verse', 'Dengarkan ayat');
+      status.textContent = copy('Recitation finished.', 'Bacaan selesai.');
+    } catch (_) {
+      if (token.cancelled) return;
+      audioRun = null;
+      highlightAudio(null);
+      document.querySelector('[data-audio-toggle]').textContent = copy('Listen to verse', 'Dengarkan ayat');
+      status.textContent = copy('Recitation is unavailable right now.', 'Bacaan belum tersedia saat ini.');
+    }
+  }
+  document.querySelector('[data-audio-toggle]').addEventListener('click', () => {
+    if (!selected) return;
+    if (audioRun) { stopAudio(copy('Playback stopped.', 'Pemutaran dihentikan.')); return; }
+    playAudioSequence();
+  });
+  document.querySelectorAll('[data-audio-repeat]').forEach(button => button.addEventListener('click', () => {
+    audioRepeat = Number(button.dataset.audioRepeat);
+    renderAudioOptions();
+  }));
+  document.querySelector('[data-audio-pause]').addEventListener('click', () => {
+    audioPause = !audioPause;
+    renderAudioOptions();
+  });
+  document.querySelectorAll('[data-audio-range]').forEach(button => button.addEventListener('click', () => {
+    if (!selected) return;
+    const start = Number(selected.split(':')[1]);
+    const next = audioEnd + Number(button.dataset.audioRange), limit = audioLimit();
+    if (next < start || (limit > 0 && next > limit)) return;
+    audioEnd = next;
+    renderAudioOptions();
+  }));
+  dialog.addEventListener('close', () => {
+    // A close event from the previous dialog can arrive after a new verse opened.
+    if (dialog.open) return;
+    stopAudio('');
+    selected = null;
+    renderAudioOptions();
+  });
   root.querySelector('.reader-page-form').addEventListener('submit', e => { e.preventDefault(); loadPage(Number(input.value)); });
   for (const [selector, direction] of [['[data-prev]',-1],['[data-next]',1]]) root.querySelector(selector).addEventListener('click', e => { e.preventDefault(); if (e.currentTarget.getAttribute('aria-disabled') !== 'true') loadPage(Math.max(1, Math.min(604,page + direction * pageStep()))); });
   root.querySelectorAll('[data-layout]').forEach(button => button.addEventListener('click', () => { spread = button.dataset.layout === '2'; loadPage(page, false); }));

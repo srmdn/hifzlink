@@ -61,3 +61,14 @@
 .reader-menu .reader-pencil-colors button[data-pencil-color="purple"] { color: #8a6fb0; }
 .reader-menu .reader-pencil-colors button[data-pencil-color][aria-pressed="true"] { border-color: #175d4e; box-shadow: 0 0 0 2px #175d4e26; }
 .pencil-highlight { opacity: .34; pointer-events: none; }
+
+/* Recitation options follow the reference: repeat counts, ayah range, and an imitation pause. */
+.reader-audio-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; }
+.reader-audio-options[hidden] { display: none; }
+.reader-audio-label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6c8174; }
+.reader-dialog .reader-audio-options button { border: 1px solid #cbdad0; background: #fff; border-radius: 6px; padding: 5px 9px; color: #175d4e; font-size: 12px; font-weight: 700; cursor: pointer; }
+.reader-dialog .reader-audio-options button[aria-pressed="true"] { background: #e6f1e9; border-color: #86ad98; }
+.reader-dialog .reader-audio-options button:disabled { opacity: .4; cursor: not-allowed; }
+.reader-audio-range { display: inline-flex; align-items: center; gap: 6px; }
+.reader-audio-range [data-audio-end] { min-width: 2ch; text-align: center; font-weight: 700; color: #20332d; }
+.mushaf-verse.is-playing { fill-opacity: .28; }

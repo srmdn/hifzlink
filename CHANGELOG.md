@@ -15,7 +15,9 @@ The format is inspired by Keep a Changelog.
   Pencil mode itself is remembered per account and browser across reloads.
   Marks can be plain underlines or coloured highlights, and every mark keeps
   its style and colour in the browser and in the account.
-- Added juz and page details to the reader verse popup.
+- Added juz and page details to the reader verse popup, plus recitation
+  controls for 3x, 5x, 10x, or endless repeats, an ayah range, an optional
+  pause to imitate, and a highlight on the verse being played.
 - Added a reader menu for page and verse bookmarks and the last reading position,
   with browser storage for guests and account synchronization after sign-in.
   Bookmarks and reading position that fail to reach the account stay on the
