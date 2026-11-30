@@ -23,7 +23,7 @@ Arabic source (existing):
 
 - `data/quran.json`
 
-Translation sources (new):
+Translation files:
 
 - `data/translations/en.json`
 - `data/translations/id.json`
@@ -121,9 +121,7 @@ Language mode should be stored in one of:
 - cookie
 - both (query param takes precedence)
 
-Suggested default:
-
-- `ar` (Arabic only)
+Current default for the interface is English; Arabic remains visible.
 
 ## Rendering Contract
 
@@ -151,7 +149,9 @@ For each translation file:
 - no empty translation strings
 - optional coverage report by percent of `6236`
 
-## Rollout Plan
+## Historical Rollout Plan
+
+The steps below describe the original implementation sequence.
 
 1. add translation loader + in-memory maps
 2. add `lang` support in API and page handlers

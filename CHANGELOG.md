@@ -35,6 +35,8 @@ The format is inspired by Keep a Changelog.
 
 ### Changed
 
+- Removed optional Umami analytics integration and updated the privacy policy.
+- Refreshed public documentation and simplified the README.
 - Focused the Quran reader on a single toolbar with a Home link, removed its
   side columns, and kept similar verses in the verse actions. Removed the
   surah index, continue reading, and page bookmark controls from the toolbar.

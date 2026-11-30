@@ -41,7 +41,6 @@
   {{if eq .LearningSection "home"}}<link rel="stylesheet" href="{{asset "redesign-home.css"}}" />{{end}}
   <link rel="stylesheet" href="{{asset "redesign-shared.css"}}" />
   {{if .ReaderPage}}<link rel="stylesheet" href="{{asset "reader.css"}}" />{{end}}
-  {{if .UmamiID}}<script defer src="https://analytics.srmdn.com/script.js" data-website-id="{{.UmamiID}}"></script>{{end}}
   {{if .JSONLD}}<script type="application/ld+json">{{.JSONLD}}</script>{{end}}
 </head>
 {{end}}

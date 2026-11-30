@@ -211,10 +211,8 @@ The first version must support:
 
 ## Future Features
 
-- word difference highlighting
 - quiz mode for memorization practice
-- automatic detection of similar verses
-- public dataset of mutashabihat verses
+- further improvements to Quran reader and memorization workflows
 
 ## Open Source Expectations
 
