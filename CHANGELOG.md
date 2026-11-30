@@ -8,6 +8,11 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- Added a full-screen reading mode for phones. The mushaf page fills the
+  viewport, a persistent bottom bar keeps page navigation, page context, and the
+  reader tools within reach, and tapping the paper shows the top controls for a
+  few seconds. The reader menu gains a Full screen toggle and a Home link. The
+  Quran text, verse geometry, marks, bookmarks, and translations are unchanged.
 - Added full-page translations below the Quran reader mushaf. The panel lists
   every verse on the visible page in the page language (English or Indonesian)
   with its bundled translation, and a Display toggle in the reader tools shows

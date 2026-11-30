@@ -201,6 +201,20 @@ The ayah page provides the selection form. Surah and juz pages remain browse
 entry points, while selected connections are compared together from the ayah
 page.
 
+## Reader layout
+
+The Quran reader is a focused reading surface without the main navigation. A
+single page is shown on phones and a one- or two-page spread on desktop, and
+verse taps open a popup with translation, audio, marks, bookmarks, and similar
+verses.
+
+Phones also offer an optional full-screen mode: the mushaf page fills the
+viewport, a persistent bottom bar carries page navigation, page context, and
+the reader tools, and tapping the paper reveals the top controls briefly. The
+preference is stored per browser. Full-screen mode is a presentation change
+only; the page images, verse geometry, marks, bookmarks, and translations are
+unaffected.
+
 ## Performance
 
 The Quran dataset is small enough for full in-memory loading.

@@ -62,6 +62,13 @@
   const translationsStatus = root.querySelector('[data-translations-status]');
   const translationsToggle = document.querySelector('[data-toggle-translations]');
   const translationsKey = 'hifzlink.reader-translations.v1';
+  const fullscreenToggle = document.querySelector('[data-toggle-fullscreen]');
+  const fullscreenBar = root.querySelector('[data-fullscreen-bar]');
+  const fullscreenPage = root.querySelector('[data-fs-page]');
+  const fullscreenJuz = root.querySelector('[data-fs-juz]');
+  const fullscreenKey = 'hifzlink.reader-fullscreen.v1';
+  const phoneViewport = window.matchMedia('(max-width: 649px)');
+  let fullscreen = false, chromeTimer = null;
   const translationCache = new Map();
   let translationsOn = false, translationsRefs = [], pageTranslationRefs = [], translationsRequest = 0;
   let wordKey = null, wordTipTimer = null, wordStyle = 'underline';
@@ -114,6 +121,30 @@
   function storeTranslationsPreference() {
     try { localStorage.setItem(translationsKey, translationsOn ? '1' : '0'); } catch (_) { /* The choice still applies for this page. */ }
   }
+  const fullscreenActive = () => fullscreen && phoneViewport.matches;
+  function readFullscreenPreference() { try { return localStorage.getItem(fullscreenKey) === '1'; } catch (_) { return false; } }
+  function storeFullscreenPreference() { try { localStorage.setItem(fullscreenKey, fullscreen ? '1' : '0'); } catch (_) { /* The choice still applies for this page. */ } }
+  function hideReaderChrome() {
+    delete document.documentElement.dataset.readerChrome;
+    if (chromeTimer) { clearTimeout(chromeTimer); chromeTimer = null; }
+  }
+  function showReaderChrome() {
+    if (!fullscreenActive()) return;
+    document.documentElement.dataset.readerChrome = 'shown';
+    if (chromeTimer) clearTimeout(chromeTimer);
+    chromeTimer = setTimeout(hideReaderChrome, 4000);
+  }
+  function renderFullscreenState() {
+    if (fullscreen) document.documentElement.dataset.readerFullscreen = 'true';
+    else delete document.documentElement.dataset.readerFullscreen;
+    if (!fullscreenActive()) hideReaderChrome();
+    if (fullscreenBar) fullscreenBar.hidden = !fullscreenActive();
+    if (fullscreenToggle) {
+      fullscreenToggle.setAttribute('aria-pressed', String(fullscreen));
+      fullscreenToggle.textContent = fullscreen ? copy('Full screen: on', 'Mode penuh: aktif') : copy('Full screen: off', 'Mode penuh: mati');
+    }
+  }
+  function setFullscreen(next) { fullscreen = next; storeFullscreenPreference(); renderFullscreenState(); }
   function renderTranslationsState() {
     if (translationsToggle) {
       translationsToggle.setAttribute('aria-pressed', String(translationsOn));
@@ -718,6 +749,14 @@
     root.querySelector('[data-juz-label]').textContent = '';
     root.querySelector('[data-page-location]').textContent = 'MADINAH MUSHAF';
     status.textContent = `${pageRange} / 604`;
+    if (fullscreenPage) fullscreenPage.textContent = `${copy('Page', 'Halaman')} ${pageRange}`;
+    if (fullscreenJuz) fullscreenJuz.textContent = '';
+    const jump = root.querySelector('[data-fs-jump]');
+    if (jump) jump.setAttribute('aria-label', `${copy('Show reader controls', 'Tampilkan kontrol pembaca')} · ${copy('Page', 'Halaman')} ${pageRange}`);
+    for (const [selector, disabled] of [['[data-fs-prev]',page===1],['[data-fs-next]',page+(hasSecondPage()?1:0)>=604]]) {
+      const button = root.querySelector(selector);
+      if (button) button.disabled = disabled;
+    }
     for (const [selector, n, disabled] of [['[data-prev]',Math.max(1,page-pageStep()),page===1],['[data-next]',Math.min(604,page+pageStep()),page+(hasSecondPage()?1:0)>=604]]) {
       const link = root.querySelector(selector);
       link.setAttribute('aria-disabled', String(disabled));
@@ -797,6 +836,7 @@
       const juz = verse.juz === lastVerse.juz ? `${verse.juz}` : `${verse.juz}–${lastVerse.juz}`;
       const name = first.surah === last.surah ? verse.surah_name : `${verse.surah_name} – ${lastVerse.surah_name}`;
       root.querySelector('[data-juz-label]').textContent = `Juz ${juz}`;
+      if (fullscreenJuz) fullscreenJuz.textContent = ` · Juz ${juz}`;
       root.querySelector('[data-page-location]').textContent = `${name} · ${first.surah}:${first.ayah}–${end} · Juz ${juz}`;
       const preferredOption = Array.from(surahSelect.options).find(o => Number(o.value) === preferredSurah);
       const preferredIsVisible = preferredOption && (refs.some(ref => ref.surah === preferredSurah) || (hasSecondPage() && Number(preferredOption.dataset.page) === page + 1));
@@ -968,7 +1008,20 @@
     renderAudioOptions();
   });
   root.querySelector('.reader-page-form').addEventListener('submit', e => { e.preventDefault(); loadPage(Number(input.value)); });
-  for (const [selector, direction] of [['[data-prev]',-1],['[data-next]',1]]) root.querySelector(selector).addEventListener('click', e => { e.preventDefault(); if (e.currentTarget.getAttribute('aria-disabled') !== 'true') loadPage(Math.max(1, Math.min(604,page + direction * pageStep()))); });
+  function stepPage(direction) { loadPage(Math.max(1, Math.min(604, page + direction * pageStep()))); }
+  for (const [selector, direction] of [['[data-prev]',-1],['[data-next]',1]]) root.querySelector(selector).addEventListener('click', e => { e.preventDefault(); if (e.currentTarget.getAttribute('aria-disabled') !== 'true') stepPage(direction); });
+  for (const [selector, direction] of [['[data-fs-prev]',-1],['[data-fs-next]',1]]) root.querySelector(selector)?.addEventListener('click', () => { stepPage(direction); hideReaderChrome(); });
+  fullscreenToggle?.addEventListener('click', () => { setFullscreen(!fullscreen); hideReaderChrome(); });
+  root.querySelector('[data-fs-jump]')?.addEventListener('click', showReaderChrome);
+  root.querySelector('[data-fs-tools]')?.addEventListener('click', () => { hideReaderChrome(); menu.showModal(); renderMenu(); });
+  phoneViewport.addEventListener('change', renderFullscreenState);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') hideReaderChrome(); });
+  for (const pageEl of [mushaf, secondMushaf]) pageEl.addEventListener('click', event => {
+    if (!fullscreenActive() || Date.now() < blockClickUntil) return;
+    const target = event.target;
+    if (target.closest && target.closest('.mushaf-verse, .pencil-hit, .reader-loading, button, a')) return;
+    if (document.documentElement.dataset.readerChrome === 'shown') hideReaderChrome(); else showReaderChrome();
+  });
   root.querySelectorAll('[data-layout]').forEach(button => button.addEventListener('click', () => { spread = button.dataset.layout === '2'; loadPage(page, false); }));
   spreadViewport.addEventListener('change', () => { if (spread) loadPage(page,false); });
   toolsButton.addEventListener('click', () => { menu.showModal(); renderMenu(); });
@@ -1021,5 +1074,7 @@
   refreshPencilFromStorage();
   translationsOn = readTranslationsPreference();
   renderTranslationsState();
+  fullscreen = readFullscreenPreference();
+  renderFullscreenState();
   loadPage(page,false);
 })();
