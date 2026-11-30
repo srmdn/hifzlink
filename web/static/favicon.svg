@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HifzLink">
-  <rect width="64" height="64" rx="18" fill="#0b4f49"/>
-  <g transform="rotate(-45 32 32)" fill="#0b4f49" stroke-linejoin="round" stroke-width="5">
-    <rect x="5" y="25" width="34" height="14" rx="7" stroke="#f7f5ee"/>
-    <rect x="25" y="25" width="34" height="14" rx="7" stroke="#f1bd58"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="HifzLink">
+  <rect x="2" y="2" width="44" height="44" rx="13" fill="#175d4e"/>
+  <path d="M12 18h17M19 30h17" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="34" cy="18" r="2.5" fill="#d6c899"/>
+  <circle cx="14" cy="30" r="2.5" fill="#d6c899"/>
 </svg>

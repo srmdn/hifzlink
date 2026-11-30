@@ -279,6 +279,7 @@ func main() {
 
 	mux.HandleFunc("/", s.handleHome)
 	mux.HandleFunc("/practice", s.handlePractice)
+	mux.HandleFunc("/quran", s.handleQuranReader)
 	mux.HandleFunc("/privacy", s.handlePrivacy)
 	mux.HandleFunc("/terms", s.handleTerms)
 	mux.HandleFunc("/methodology", s.handleMethodology)
@@ -311,7 +312,10 @@ func main() {
 	mux.HandleFunc("/llms.txt", s.handleLLMsTxt)
 
 	mux.HandleFunc("/api/ayah/", s.handleAPIAyah)
+	mux.HandleFunc("/api/translations", s.handleAPITranslations)
 	mux.HandleFunc("/api/relations", s.handleAPIRelations)
+	mux.HandleFunc("/api/reader-state", s.handleReaderState)
+	mux.HandleFunc("/api/words/", s.handleAPIWords)
 	mux.HandleFunc("/api/surah/", s.handleAPISurah)
 	mux.HandleFunc("/api/juz/", s.handleAPIJuz)
 
@@ -843,7 +847,7 @@ func (s *server) handleCollectionsPage(w http.ResponseWriter, r *http.Request) {
 			internalError(w, r, err)
 			return
 		}
-		s.render(w, "collections.html", s.withCommonViewData(r, map[string]any{
+		s.render(w, "collections.html", s.learningData(r, map[string]any{
 			"Title":        "Collections",
 			"NoIndex":      true,
 			"Collections":  toCollectionViews(collections),
@@ -865,7 +869,7 @@ func (s *server) handleCollectionsPage(w http.ResponseWriter, r *http.Request) {
 		lang := sanitizeLang(r.FormValue("lang"))
 		if name == "" {
 			collections, _ := s.db.Collections(sess.UserID)
-			s.render(w, "collections.html", s.withCommonViewData(r, map[string]any{
+			s.render(w, "collections.html", s.learningData(r, map[string]any{
 				"Title":           "Collections",
 				"NoIndex":         true,
 				"Collections":     toCollectionViews(collections),
@@ -880,7 +884,7 @@ func (s *server) handleCollectionsPage(w http.ResponseWriter, r *http.Request) {
 		_, err := s.db.CreateCollection(name, description, sess.UserID)
 		if err != nil {
 			collections, _ := s.db.Collections(sess.UserID)
-			s.render(w, "collections.html", s.withCommonViewData(r, map[string]any{
+			s.render(w, "collections.html", s.learningData(r, map[string]any{
 				"Title":           "Collections",
 				"NoIndex":         true,
 				"Collections":     toCollectionViews(collections),
@@ -1004,7 +1008,7 @@ func (s *server) handleCollectionDetailPage(w http.ResponseWriter, r *http.Reque
 		})
 	}
 
-	s.render(w, "collection-detail.html", s.withCommonViewData(r, map[string]any{
+	s.render(w, "collection-detail.html", s.learningData(r, map[string]any{
 		"Title":        collection.Name,
 		"NoIndex":      true,
 		"Collection":   toCollectionView(collection),
@@ -1654,6 +1658,28 @@ func (s *server) handleAPIAyah(w http.ResponseWriter, r *http.Request) {
 			resp["translation_text"] = tr
 		}
 		writeJSON(w, http.StatusOK, resp)
+		return
+	}
+
+	if len(parts) == 3 && parts[2] == "audio" {
+		if _, ok := s.quran.Get(surah, ayah); !ok {
+			http.NotFound(w, r)
+			return
+		}
+		if s.qf == nil {
+			http.Error(w, "recitation unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		verse, err := s.qf.FetchVerse(fmt.Sprintf("%d:%d", surah, ayah), 7)
+		if err != nil || verse == nil || verse.AudioURL == "" {
+			http.Error(w, "recitation unavailable", http.StatusBadGateway)
+			return
+		}
+		if !isSafeReaderAudioURL(verse.AudioURL) {
+			http.Error(w, "recitation unavailable", http.StatusBadGateway)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"audio_url": verse.AudioURL, "reciter": "Abdul Basit Murattal"})
 		return
 	}
 

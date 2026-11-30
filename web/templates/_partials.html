@@ -38,6 +38,9 @@
   <link rel="stylesheet" href="{{asset "pages.css"}}" />
   {{if .DashboardPage}}<link rel="stylesheet" href="{{asset "dashboard.css"}}" />{{end}}
   {{if .LearningUI}}<link rel="stylesheet" href="{{asset "home.css"}}" /><link rel="stylesheet" href="{{asset "practice.css"}}" />{{if eq .LearningSection "surah"}}<link rel="stylesheet" href="{{asset "surah-detail.css"}}" />{{end}}<link rel="stylesheet" href="{{asset "catalog.css"}}" />{{if eq .LearningSection "compare"}}<link rel="stylesheet" href="{{asset "compare.css"}}" />{{end}}{{if eq .LearningSection "ayah"}}<link rel="stylesheet" href="{{asset "ayah.css"}}" />{{end}}{{if eq .LearningSection "legal"}}<link rel="stylesheet" href="{{asset "legal.css"}}" />{{end}}{{end}}
+  {{if eq .LearningSection "home"}}<link rel="stylesheet" href="{{asset "redesign-home.css"}}" />{{end}}
+  <link rel="stylesheet" href="{{asset "redesign-shared.css"}}" />
+  {{if .ReaderPage}}<link rel="stylesheet" href="{{asset "reader.css"}}" />{{end}}
   {{if .UmamiID}}<script defer src="https://analytics.srmdn.com/script.js" data-website-id="{{.UmamiID}}"></script>{{end}}
   {{if .JSONLD}}<script type="application/ld+json">{{.JSONLD}}</script>{{end}}
 </head>
@@ -47,10 +50,11 @@
 <header class="topbar" data-mobile-nav-root>
   <div class="container topbar-inner">
     <div class="topbar-left">
-      <a class="brand" href="{{.HomeURL}}"><span class="brand-main">hifzlink</span></a>
+      <a class="brand" href="{{.HomeURL}}"><img class="brand-icon" src="{{asset "favicon.svg"}}" alt="" width="28" height="28" /><span class="brand-main">hifzlink</span></a>
       <nav class="primary-nav" aria-label="Primary">
         {{if .LearningUI}}
         <a href="{{.HomeURL}}" {{if eq .LearningSection "home"}}aria-current="page"{{end}}>{{.UI.navHome}}</a>
+        <a href="/quran?lang={{.Lang}}" {{if eq .LearningSection "quran"}}aria-current="page"{{end}}>Quran</a>
         <a href="{{.PracticeURL}}" {{if eq .LearningSection "practice"}}aria-current="page"{{end}}>{{.UI.practice}}</a>
         <a href="{{.SurahIndexURL}}" {{if eq .LearningSection "surah"}}aria-current="page"{{end}}>{{.UI.browse}}</a>
         <a href="{{.JuzIndexURL}}" {{if eq .LearningSection "juz"}}aria-current="page"{{end}}>{{.UI.byJuz}}</a>
@@ -137,6 +141,7 @@
   <nav class="mobile-nav" aria-label="Mobile primary">
     {{if .LearningUI}}
     <a href="{{.HomeURL}}">{{.UI.navHome}}</a>
+    <a href="/quran?lang={{.Lang}}">Quran</a>
     <a href="{{.PracticeURL}}">{{.UI.practice}}</a>
     <a href="{{.SurahIndexURL}}">{{.UI.browse}}</a>
     <a href="{{.JuzIndexURL}}">{{.UI.byJuz}}</a>
