@@ -104,9 +104,16 @@
 @media (max-width: 649px) {
   .reader-fullscreen-toggle { display: block; }
   html[data-reader-fullscreen="true"] .reader-main { padding: 0 6px calc(58px + env(safe-area-inset-bottom)); }
-  html[data-reader-fullscreen="true"] .reader-toolbar { position: fixed; top: 0; left: 0; right: 0; z-index: 35; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-top)); background: #fafbf9f7; border-bottom: 1px solid #e0e9e2; box-shadow: 0 6px 18px #253f2b1a; transform: translateY(-105%); transition: transform .18s ease; }
-  html[data-reader-fullscreen="true"] .reader-toolbar .reader-tools { width: auto; }
-  html[data-reader-fullscreen="true"] .reader-toolbar .reader-location select { max-width: 138px; }
+  html[data-reader-fullscreen="true"] .reader-toolbar { position: fixed; top: 0; left: 0; right: 0; z-index: 35; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-top)); background: #fafbf9f7; border-bottom: 1px solid #e0e9e2; box-shadow: 0 6px 18px #253f2b1a; transform: translateY(-105%); transition: transform .18s ease; gap: 8px; }
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-home { order: 1; padding: 7px 10px; font-size: 12px; }
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-tools { order: 2; width: auto; margin-left: auto; }
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-location { order: 3; width: 100%; flex-wrap: nowrap; gap: 6px; }
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-location > label,
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-page-form label,
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-page-form span,
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-juz { display: none; }
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-location select { max-width: 150px; }
+  html[data-reader-fullscreen="true"] .reader-toolbar .reader-page-form { margin-left: auto; }
   html[data-reader-fullscreen="true"][data-reader-chrome="shown"] .reader-toolbar { transform: none; }
   html[data-reader-fullscreen="true"] .reader-page-top,
   html[data-reader-fullscreen="true"] .reader-pager,
