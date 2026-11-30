@@ -4,16 +4,17 @@
 <body class="home-page learning-page">
 {{template "topbar" .}}
 <main class="home-main">
-  <div class="home-hero">
-    <section class="home-intro">
-      <p class="home-eyebrow">{{.UI.eyebrow}}</p>
-      <h1>{{.UI.titleFirst}}<br><span>{{.UI.titleSecond}}</span></h1>
-      <p class="home-lead">{{.UI.lead}}</p>
-      <div class="home-actions"><a class="home-button primary" href="{{.PracticeURL}}">{{.UI.start}} <span aria-hidden="true">→</span></a></div>
-      <p class="home-quiet">{{.UI.noAccount}}</p>
+  <div class="redesign-hero">
+    <section class="redesign-intro"><p class="redesign-kicker">QURAN READING &amp; MURAJAAH</p>
+      <h1>{{if eq .Lang "id"}}Baca Al-Quran.<br>Bandingkan ayat serupa.{{else}}Read the Quran.<br>Compare similar verses.{{end}}</h1>
+      <p>{{if eq .Lang "id"}}Baca Al-Quran dan ulangi ayat yang mudah tertukar saat menghafal.{{else}}Read the Quran and review verses you might mix up while memorising.{{end}}</p>
+      <div class="redesign-actions"><a class="redesign-primary" href="/quran?lang={{.Lang}}">{{if eq .Lang "id"}}Baca Al-Quran{{else}}Open the Quran{{end}}</a><a href="{{.SearchURL}}">{{if eq .Lang "id"}}Jelajahi ayat serupa{{else}}Explore similar verses{{end}}</a></div>
+      <p class="redesign-note">{{.UI.noAccount}}</p>
     </section>
-    {{if .Continuation}}{{template "continuation-challenge" .}}{{end}}
+    {{if .FeaturedPairs}}{{with index .FeaturedPairs 0}}<div class="redesign-pair"><p class="redesign-kicker">{{if eq $.Lang "id"}}CONTOH PERBANDINGAN{{else}}VERSE COMPARISON{{end}}</p><div class="redesign-verse"><span>{{.Ref1}}</span><p lang="ar" dir="rtl">{{.Ayah1.TextAR}}</p></div><div class="redesign-verse"><span>{{.Ref2}}</span><p lang="ar" dir="rtl">{{.Ayah2.TextAR}}</p></div><a href="{{.URL}}">{{if eq $.Lang "id"}}Lihat perbandingan{{else}}See a comparison{{end}}</a></div>{{end}}{{end}}
   </div>
+  <section class="redesign-start"><p class="redesign-kicker">{{if eq .Lang "id"}}MULAI{{else}}GET STARTED{{end}}</p><h2>{{if eq .Lang "id"}}Apa yang ingin kamu lakukan?{{else}}What would you like to do?{{end}}</h2><div class="redesign-grid"><a href="/quran?lang={{.Lang}}"><strong>{{if eq .Lang "id"}}Baca Al-Quran{{else}}Read the Quran{{end}}</strong><span>{{if eq .Lang "id"}}Buka halaman mushaf.{{else}}Open a mushaf page.{{end}}</span></a><a href="{{.SearchURL}}"><strong>{{if eq .Lang "id"}}Bandingkan ayat{{else}}Compare verses{{end}}</strong><span>{{if eq .Lang "id"}}Temukan dan pelajari ayat serupa.{{else}}Find and review similar verses.{{end}}</span></a><a href="{{.PracticeURL}}"><strong>{{if eq .Lang "id"}}Latihan{{else}}Practice{{end}}</strong><span>{{if eq .Lang "id"}}Ulangi hafalanmu.{{else}}Review what you have memorised.{{end}}</span></a></div></section>
+  {{if .Continuation}}<div class="redesign-practice">{{template "continuation-challenge" .}}</div>{{end}}
   <section class="home-study" aria-labelledby="weekly-title">
     <div class="home-study-intro">
       <p class="home-eyebrow" id="weekly-title">{{.UI.weekly}} <span class="home-editor">{{.UI.editor}}</span></p>

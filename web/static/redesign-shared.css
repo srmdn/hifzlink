@@ -1,0 +1,37 @@
+/* Shared reading and account surfaces; administration keeps its own theme. */
+.learning-page:not(.admin-dashboard):not(.admin-login-page),.account-page {
+ color-scheme:light;
+ --color-bg:#fafbf9; --color-surface:#fff; --color-surface-2:#f1f6f2;
+ --color-text:#20332d; --color-text-secondary:#52695d; --color-text-muted:#63796d;
+ --color-text-inverse:#fff; --color-border:#d9e4dc; --color-border-strong:#9db5a4;
+ --color-surface-glass:rgba(255,255,255,.98); --color-hover:#eaf2ec;
+ --color-accent:#175d4e; --color-accent-strong:#10483c; --color-accent-ink:#fff;
+ --color-accent-subtle:#e6f1e9; --color-focus:#175d4e;
+ --color-warning-text:#865911; --color-success-text:#175d4e;
+ --learning-rule:#dfe7e1; --learning-serif:var(--font-ui);
+ background:var(--color-bg); color:var(--color-text);
+}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .topbar,.account-page .topbar{background:#fff;border-color:var(--color-border)}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .primary-nav a[aria-current=page]{background:transparent;color:var(--color-accent);font-weight:600}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .mobile-drawer,.account-page .mobile-drawer,.learning-page:not(.admin-dashboard):not(.admin-login-page) .user-dropdown,.account-page .user-dropdown{background:var(--color-surface);color:var(--color-text)}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .mobile-drawer a,.account-page .mobile-drawer a,.learning-page:not(.admin-dashboard):not(.admin-login-page) .user-dropdown a,.account-page .user-dropdown a{color:var(--color-text)}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) h1:not(.redesign-intro h1),.account-page h1{font-family:var(--font-ui);font-weight:650;letter-spacing:-.035em}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .home-button.primary:hover,.learning-page:not(.admin-dashboard):not(.admin-login-page) .compare-action-primary:hover,.learning-page:not(.admin-dashboard):not(.admin-login-page) .compare-control-primary:hover{background:#10483c;color:#fff}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .dashboard-panel{background:#fff}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .compare-page .verse-card,.compare-page.learning-page:not(.admin-dashboard):not(.admin-login-page) .verse-card{background:#fff;border:1px solid var(--color-border);border-radius:9px;padding:22px}
+.compare-page.learning-page:not(.admin-dashboard):not(.admin-login-page) .compare-grid{gap:16px}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .catalog-button,.learning-page:not(.admin-dashboard):not(.admin-login-page) .practice-setup-submit{color:var(--color-accent-ink)}
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .learning-footer{border-color:var(--color-border)}
+.account-page .container>h1{margin-top:20px}
+.account-page .card{background:#fff;border:1px solid var(--color-border);border-radius:9px;color:var(--color-text)}
+.account-page .btn,.account-page .btn-sm,.account-page .btn-outline{color:var(--color-text)}
+.account-page input,.account-page select,.account-page textarea{color:var(--color-text);background:#fff;border-color:var(--color-border)}
+/* Give page titles the same restrained scale as the reader. */
+.learning-page:not(.admin-dashboard):not(.admin-login-page):not(.home-page) .learning-content>h1,
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .compare-heading h1,
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .catalog-detail-heading h1,
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .catalog-detail-content .sp-name,
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .practice-main h1,
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .ayah-heading h1,
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .dashboard-heading h1,
+.learning-page:not(.admin-dashboard):not(.admin-login-page) .legal-content h1 { font-size:clamp(30px,3vw,42px);line-height:1.15; }

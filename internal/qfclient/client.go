@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -25,8 +26,9 @@ type Client struct {
 	accessToken string
 	tokenExpiry time.Time
 
-	cache   map[string]*VerseData
-	cacheMu sync.RWMutex
+	cache     map[string]*VerseData
+	wordCache map[string][]WordData
+	cacheMu   sync.RWMutex
 
 	http *http.Client
 }
@@ -36,6 +38,13 @@ type VerseData struct {
 	VerseKey    string
 	TextUthmani string
 	AudioURL    string // empty if no recitation available
+}
+
+// WordData is one word of a verse with its word-by-word translation.
+type WordData struct {
+	Position    int    `json:"w"`
+	Text        string `json:"text"`
+	Translation string `json:"translation"`
 }
 
 // New creates a Client. Returns nil if any required field is empty.
@@ -49,6 +58,7 @@ func New(clientID, clientSecret, authEndpoint, apiBase string) *Client {
 		authEndpoint: strings.TrimRight(authEndpoint, "/"),
 		apiBase:      strings.TrimRight(apiBase, "/"),
 		cache:        make(map[string]*VerseData),
+		wordCache:    make(map[string][]WordData),
 		http: &http.Client{
 			Timeout: 8 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
@@ -128,6 +138,79 @@ func (c *Client) FetchVerse(verseKey string, recitationID int) (*VerseData, erro
 	c.cacheMu.Unlock()
 
 	return vd, nil
+}
+
+// FetchWords returns the word-by-word translation for a verse in the requested
+// language (for example "en" or "id"). Results are cached per verse and
+// language for the lifetime of the process.
+func (c *Client) FetchWords(verseKey, language string) ([]WordData, error) {
+	cacheKey := verseKey + "|" + language
+	c.cacheMu.RLock()
+	cached, ok := c.wordCache[cacheKey]
+	c.cacheMu.RUnlock()
+	if ok {
+		return cached, nil
+	}
+
+	token, err := c.token()
+	if err != nil {
+		return nil, fmt.Errorf("qfclient: get token: %w", err)
+	}
+
+	endpoint := fmt.Sprintf("%s/content/api/v4/verses/by_key/%s?words=true&word_fields=text_uthmani&language=%s",
+		c.apiBase, url.PathEscape(verseKey), url.QueryEscape(language))
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, fmt.Errorf("qfclient: words request: %w", err)
+	}
+	req.Header.Set("x-auth-token", token)
+	req.Header.Set("x-client-id", c.clientID)
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("qfclient: words %s: %w", verseKey, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("qfclient: words %s: HTTP %d", verseKey, resp.StatusCode)
+	}
+
+	var body struct {
+		Verse struct {
+			Words []struct {
+				Position    int    `json:"position"`
+				Text        string `json:"text"`
+				Type        string `json:"char_type_name"`
+				Translation struct {
+					Text string `json:"text"`
+				} `json:"translation"`
+			} `json:"words"`
+		} `json:"verse"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&body); err != nil {
+		return nil, fmt.Errorf("qfclient: decode words: %w", err)
+	}
+
+	words := make([]WordData, 0, len(body.Verse.Words))
+	for _, word := range body.Verse.Words {
+		if word.Type != "word" || word.Position < 1 || len(word.Translation.Text) > 200 {
+			continue
+		}
+		words = append(words, WordData{Position: word.Position, Text: word.Text, Translation: word.Translation.Text})
+	}
+	if len(words) == 0 {
+		return nil, fmt.Errorf("qfclient: words %s: empty result", verseKey)
+	}
+	sort.Slice(words, func(i, j int) bool { return words[i].Position < words[j].Position })
+
+	c.cacheMu.Lock()
+	if len(c.wordCache) > 5000 {
+		c.wordCache = make(map[string][]WordData)
+	}
+	c.wordCache[cacheKey] = words
+	c.cacheMu.Unlock()
+	return words, nil
 }
 
 // token returns a valid access token, refreshing if expired.

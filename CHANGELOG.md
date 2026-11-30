@@ -6,7 +6,43 @@ The format is inspired by Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Added full-page translations below the Quran reader mushaf. The panel lists
+  every verse on the visible page in the page language (English or Indonesian)
+  with its bundled translation, and a Display toggle in the reader tools shows
+  or hides it. The Arabic mushaf text is unchanged.
+- Added word-by-word meanings in the Quran reader: one tap shows the meaning
+  above a word, while a double tap or press-and-hold opens the word card with
+  the meaning and its line colour choices. Meanings come from the Quran
+  Foundation Content API and are shown when that integration is configured.
+- Added marks to the Quran reader that follow the reference interaction: the
+  verse popup marks the whole verse as an underline or a coloured highlight
+  in one of three colours (pencil grey, deep red, or blue),
+  holding a word opens its card with the same underline or highlight choice
+  plus a colour, and tapping anything else still opens the verse popup. There is no separate pencil mode.
+  Guest marks are saved in the browser, and signed-in marks are added to the
+  account once per browser; marks are never removed by that import. Tiny
+  per-account local caches keep unsent marks and retry them after a failed
+  connection, and every mark keeps its style and colour.
+- Added juz and page details to the reader verse popup, plus recitation
+  controls for 3x, 5x, 10x, or endless repeats, an ayah range, an optional
+  pause to imitate, and a highlight on the verse being played.
+- Added a reader menu for page and verse bookmarks and the last reading position,
+  with browser storage for guests and account synchronization after sign-in.
+  Bookmarks and reading position that fail to reach the account stay on the
+  device and are retried when the connection returns.
+
 ### Changed
+
+- Removed optional Umami analytics integration and updated the privacy policy.
+- Refreshed public documentation and simplified the README.
+- Focused the Quran reader on a single toolbar with a Home link, removed its
+  side columns, and kept similar verses in the verse actions. Removed the
+  surah index, continue reading, and page bookmark controls from the toolbar.
+
+- Refreshed the homepage and added the Quran reader to navigation, alongside
+  a simplified HifzLink brand mark, and aligned public and account page styles.
 
 - Corrected sign-in labels to identify Google in the mobile menu and compare page.
 - Added the curated 2:77 and 2:78 relation to the seed.
@@ -36,6 +72,12 @@ The format is inspired by Keep a Changelog.
   HifzLink's green and gold palette.
 
 ### Added
+
+- Added a Madinah Mushaf reader with selectable verses, page navigation,
+  swipe gestures, an optional two-page layout, a device-local reading bookmark,
+  and a shortcut to save an
+  ayah to an existing collection. Added surah navigation and optional
+  Quran Foundation verse recitation.
 
 - Added a manually assigned category for changes in verb form across adjacent verses.
 
