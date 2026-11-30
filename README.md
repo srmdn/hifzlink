@@ -7,6 +7,10 @@ Browse or search related verses, compare their differences, try sample
 continuation exercises, and save verses or pairs to personal collections.
 The interface supports English and Indonesian, with Arabic text kept primary.
 
+The Quran reader presents the Madinah Mushaf with page translations,
+bookmarks, and verse marks. Opening a verse keeps its translation, recitation,
+and similar verses within reach.
+
 ## Run locally
 
 Requirements: Go and the datasets included in this repository.

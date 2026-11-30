@@ -25,6 +25,29 @@ Repository policy derived from the above:
 - contributors must retain this notice when updating or redistributing dataset files
 - dataset update PRs should confirm source and date/version used
 
+## Mushaf pages and verse regions
+
+The Quran reader loads the Hafs Madinah Mushaf page artwork and corresponding
+verse hit regions from Quran.ws, version 1.1.1. The page artwork is derived from
+the King Fahd Glorious Quran Printing Complex edition. The source project
+separately documents the publisher's artwork terms and the license for its
+verse-region metadata:
+
+- https://github.com/quran-ws/quran-svg/blob/main/NOTICE.md
+- https://quran.ws/docs/reference/quran-svg/
+
+The reader's trial pencil mode also loads word and verse-marker geometry from
+Quran SVG Elements v2.0.0. Quran.ws licenses its decomposition and indexes
+under CC BY 4.0, with a waiver for use inside a product; the KFGQPC artwork
+retains its own terms. See the versioned source and its license:
+
+- https://github.com/quran-ws/quran-svg-elements/tree/v2.0.0
+- https://github.com/quran-ws/quran-svg-elements/blob/v2.0.0/LICENSE
+
+The surah-to-start-page index is derived from `quran-ws/quran-svg` revision
+`b91d39e`, `mushafs/hafs/kfqc/json/surah.json`; the reader uses it only for
+navigation within the same Hafs Madinah edition.
+
 ## Translation Attribution And Terms
 
 This project also bundles translations downloaded from:
@@ -38,6 +61,13 @@ Indonesian translation and tafsir data is imported from:
 - Repository: https://github.com/rioastamal/quran-json
 - Source basis noted by repository author: https://quran.kemenag.go.id
 - License (repository): MIT
+
+Word-by-word translations shown in the reader word card come from the Quran
+Foundation Content API at request time (English and Indonesian word fields):
+
+- endpoint pattern: `/content/api/v4/verses/by_key/{key}?words=true&word_fields=text_uthmani&language={en|id}`
+- source: Quran Foundation / Quran.com, used with attribution in the word card
+- word meanings are cached in process memory; they are not bundled as a dataset
 
 English tafsir data is imported from Quran Foundation API endpoint:
 

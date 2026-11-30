@@ -543,3 +543,4 @@ body.menu-open {
     width: min(88vw, 300px);
   }
 }
+.brand-icon { width: 28px; height: 28px; margin-right: 8px; vertical-align: middle; }

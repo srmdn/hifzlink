@@ -52,7 +52,7 @@ func TestLearningPagesRenderCanonicalVerses(t *testing.T) {
 		surah, ayah int
 		label       string
 	}{
-		{"/", 78, 4, "A familiar ayah."},
+		{"/", 78, 4, "Read the Quran."},
 		{"/practice?surah=78", 78, 5, "Reveal 78:5"},
 		{"/practice?surah=102&lang=id", 102, 4, "Tampilkan 102:4"},
 	} {

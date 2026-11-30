@@ -96,6 +96,14 @@ func Open(path string) (*Store, error) {
 	}
 
 	if _, err := db.Exec(`
+	CREATE TABLE IF NOT EXISTS reader_bookmarks (
+        user_id TEXT NOT NULL, page INTEGER NOT NULL, verse TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY(user_id, page, verse)
+    );
+    CREATE TABLE IF NOT EXISTS reader_positions (user_id TEXT PRIMARY KEY, page INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS reader_imports (user_id TEXT NOT NULL, client_id TEXT NOT NULL, PRIMARY KEY(user_id, client_id));
+    CREATE TABLE IF NOT EXISTS reader_pencil_verses (user_id TEXT NOT NULL, verse TEXT NOT NULL, style TEXT NOT NULL DEFAULT 'underline', color TEXT NOT NULL DEFAULT 'ink', PRIMARY KEY(user_id, verse));
+    CREATE TABLE IF NOT EXISTS reader_pencil_words (user_id TEXT NOT NULL, word_key TEXT NOT NULL, marked INTEGER NOT NULL, style TEXT NOT NULL DEFAULT 'underline', color TEXT NOT NULL DEFAULT 'ink', PRIMARY KEY(user_id, word_key));
 	CREATE TABLE IF NOT EXISTS relations (
 		id INTEGER PRIMARY KEY,
 		ayah1_surah INTEGER NOT NULL,
@@ -179,6 +187,18 @@ func Open(path string) (*Store, error) {
 	`); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate relations table: %w", err)
+	}
+
+	for _, column := range []struct{ table, name string }{
+		{"reader_pencil_verses", "style"},
+		{"reader_pencil_verses", "color"},
+		{"reader_pencil_words", "style"},
+		{"reader_pencil_words", "color"},
+	} {
+		if err := ensureColumn(db, column.table, column.name, fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s TEXT NOT NULL DEFAULT '%s'", column.table, column.name, map[string]string{"style": "underline", "color": "ink"}[column.name])); err != nil {
+			_ = db.Close()
+			return nil, err
+		}
 	}
 
 	if err := ensureColumn(db, "relations", "category", "ALTER TABLE relations ADD COLUMN category TEXT NOT NULL DEFAULT ''"); err != nil {
