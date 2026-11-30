@@ -208,12 +208,12 @@ single page is shown on phones and a one- or two-page spread on desktop, and
 verse taps open a popup with translation, audio, marks, bookmarks, and similar
 verses.
 
-Phones also offer an optional full-screen mode: the mushaf page fills the
-viewport, a persistent bottom bar carries page navigation, page context, and
+Phones open the reader in full-screen mode by default: the mushaf page fills
+the viewport, a persistent bottom bar carries page navigation, page context, and
 the reader tools, and tapping the paper reveals the top controls briefly. The
-preference is stored per browser. Full-screen mode is a presentation change
-only; the page images, verse geometry, marks, bookmarks, and translations are
-unaffected.
+choice can be turned off in the reader tools and is stored per browser.
+Full-screen mode is a presentation change only; the page images, verse geometry,
+marks, bookmarks, and translations are unaffected.
 
 ## Performance
 

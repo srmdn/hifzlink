@@ -2,7 +2,7 @@
 <html lang="{{if eq .Lang "id"}}id{{else}}en{{end}}">
 {{template "head" .}}
 <body class="learning-page reader-page">
-<script>try { if (localStorage.getItem('hifzlink.reader-fullscreen.v1') === '1') document.documentElement.dataset.readerFullscreen = 'true'; } catch (_) { /* The reader still works without storage. */ }</script>
+<script>try { if (localStorage.getItem('hifzlink.reader-fullscreen.v1') !== '0') document.documentElement.dataset.readerFullscreen = 'true'; } catch (_) { /* The reader still works without storage. */ }</script>
 <main class="reader-main" data-reader data-page="{{.ReaderPage}}" data-lang="{{.Lang}}" {{if .CurrentUser}}data-reader-account="true" data-reader-csrf="{{.CSRFToken}}" data-reader-account-scope="{{.ReaderAccountScope}}"{{end}}>
   <h1 class="reader-title">{{if eq .Lang "id"}}Al-Quran{{else}}The Quran{{end}}</h1>
   <div class="reader-toolbar">

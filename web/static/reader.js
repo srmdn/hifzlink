@@ -122,7 +122,7 @@
     try { localStorage.setItem(translationsKey, translationsOn ? '1' : '0'); } catch (_) { /* The choice still applies for this page. */ }
   }
   const fullscreenActive = () => fullscreen && phoneViewport.matches;
-  function readFullscreenPreference() { try { return localStorage.getItem(fullscreenKey) === '1'; } catch (_) { return false; } }
+  function readFullscreenPreference() { try { return localStorage.getItem(fullscreenKey) !== '0'; } catch (_) { return true; } }
   function storeFullscreenPreference() { try { localStorage.setItem(fullscreenKey, fullscreen ? '1' : '0'); } catch (_) { /* The choice still applies for this page. */ } }
   function hideReaderChrome() {
     delete document.documentElement.dataset.readerChrome;
