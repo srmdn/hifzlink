@@ -8,6 +8,12 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- Recitation now keeps playing after the verse popup closes. One persistent
+  audio element chains ayah to ayah as each one ends, preloads the next URL
+  while the current ayah plays, and exposes lock-screen controls and metadata
+  through the Media Session API. A compact player bar shows the reciter and
+  ayah with a Stop button. The imitation pause now plays a silent media gap
+  instead of relying on a timer, so background playback keeps its timing.
 - Added a share action to the reader verse popup. It opens the system share
   sheet where available and otherwise copies a link to the public verse page,
   which already carries the translation and similar-verse links.
