@@ -1072,6 +1072,7 @@
     if (player.gap) { playGap(); return; }
     advanceQueue();
   });
+  audioElement().addEventListener('error', () => { if (player.active) failPlayback(); });
   document.querySelector('[data-audio-toggle]').addEventListener('click', () => {
     if (!selected) return;
     if (player.active) { stopAudio(copy('Playback stopped.', 'Pemutaran dihentikan.')); return; }
