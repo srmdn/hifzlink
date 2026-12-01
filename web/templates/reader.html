@@ -20,6 +20,11 @@
     <button type="button" class="reader-player-open" data-player-open aria-label="{{if eq .Lang "id"}}Buka ayat yang diputar{{else}}Open the verse being played{{end}}"><span data-player-status></span></button>
     <button type="button" class="reader-player-stop" data-player-stop>{{if eq .Lang "id"}}Hentikan{{else}}Stop{{end}}</button>
   </div>
+  <div class="reader-player reader-resume" data-reader-resume hidden>
+    <span class="reader-resume-status" data-resume-status role="status"></span>
+    <button type="button" class="reader-player-stop" data-resume-play>{{if eq .Lang "id"}}Lanjutkan{{else}}Continue{{end}}</button>
+    <button type="button" class="reader-resume-dismiss" data-resume-dismiss aria-label="{{if eq .Lang "id"}}Tutup tawaran lanjut{{else}}Dismiss the resume offer{{end}}">×</button>
+  </div>
   <nav class="reader-fullscreen-bar" data-fullscreen-bar hidden aria-label="{{if eq .Lang "id"}}Navigasi halaman{{else}}Page navigation{{end}}">
     <button type="button" data-fs-next aria-label="{{if eq .Lang "id"}}Halaman berikutnya{{else}}Next page{{end}}"><span aria-hidden="true">‹</span></button>
     <button type="button" data-fs-jump aria-label="{{if eq .Lang "id"}}Tampilkan kontrol pembaca{{else}}Show reader controls{{end}}"><span data-fs-page>{{if eq .Lang "id"}}Halaman{{else}}Page{{end}} {{.ReaderPage}}</span><span data-fs-juz></span></button>
