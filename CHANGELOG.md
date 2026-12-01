@@ -97,6 +97,13 @@ The format is inspired by Keep a Changelog.
   Administrators can adjust or clear them before acceptance; saved indices
   reference the unchanged Arabic verse text.
 
+### Fixed
+
+- Corrected the reader recitation label. The audio stream is Mishary Rashid
+  Alafasy from Quran Foundation; the player no longer calls it Abdul Basit
+  Murattal. The recitation ID and the displayed name now come from one
+  server-side constant, with a test that fails when they diverge.
+
 ## [0.4.0] - 2026-10-13
 
 ### Added

@@ -1667,7 +1667,7 @@ func (s *server) handleAPIAyah(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "recitation unavailable", http.StatusServiceUnavailable)
 			return
 		}
-		verse, err := s.qf.FetchVerse(fmt.Sprintf("%d:%d", surah, ayah), 7)
+		verse, err := s.qf.FetchVerse(fmt.Sprintf("%d:%d", surah, ayah), readerRecitationID)
 		if err != nil || verse == nil || verse.AudioURL == "" {
 			http.Error(w, "recitation unavailable", http.StatusBadGateway)
 			return
@@ -1676,7 +1676,7 @@ func (s *server) handleAPIAyah(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "recitation unavailable", http.StatusBadGateway)
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]string{"audio_url": verse.AudioURL, "reciter": "Abdul Basit Murattal"})
+		writeJSON(w, http.StatusOK, readerAudioResponse(verse.AudioURL))
 		return
 	}
 
