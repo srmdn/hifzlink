@@ -1031,6 +1031,30 @@
   translationsToggle?.addEventListener('click', () => setTranslations(!translationsOn));
   menu.querySelector('[data-continue-reading]').addEventListener('click', () => { if (validPage(continuePage)) { menu.close(); loadPage(continuePage); } });
   document.querySelector('[data-bookmark-verse]').addEventListener('click', async () => { if (selected && await saveBookmark(selected, selectedPage)) dialog.close(); });
+  document.querySelector('[data-share-verse]')?.addEventListener('click', async () => {
+    if (!selected) return;
+    const [surah, ayah] = selected.split(':');
+    const url = new URL(`/ayah/${surah}/${ayah}`, location.origin);
+    url.searchParams.set('lang', root.dataset.lang);
+    const verseStatus = document.querySelector('[data-verse-status]');
+    verseStatus.textContent = '';
+    const text = copy('Read this verse and its similar verses on HifzLink.', 'Baca ayat ini dan ayat serupanya di HifzLink.');
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${copy('Quran verse', 'Ayat Quran')} ${selected}`, text, url: url.href });
+        return;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+      }
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(url.href);
+      verseStatus.textContent = copy('Verse link copied.', 'Tautan ayat tersalin.');
+    } catch (_) {
+      verseStatus.textContent = copy('Could not copy the link. Open the verse and copy it from the address bar.', 'Tautan belum bisa disalin. Buka ayat lalu salin dari bilah alamat.');
+    }
+  });
   document.querySelector('[data-close-dialog]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   spreadEl.addEventListener('touchstart', e => { if (e.touches.length === 1) start={x:e.touches[0].clientX,y:e.touches[0].clientY}; }, {passive:true});
