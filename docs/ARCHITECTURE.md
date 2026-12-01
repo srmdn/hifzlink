@@ -215,6 +215,12 @@ choice can be turned off in the reader tools and is stored per browser.
 Full-screen mode is a presentation change only; the page images, verse geometry,
 marks, bookmarks, and translations are unaffected.
 
+Recitation uses one persistent audio element instead of the verse dialog. The
+client chains ayah to ayah on the media element's `ended` event without waiting
+on the network, preloads the next URL, and publishes Media Session metadata and
+lock-screen handlers. A compact player bar keeps the status and a Stop control
+reachable after the popup closes.
+
 ## Performance
 
 The Quran dataset is small enough for full in-memory loading.

@@ -102,6 +102,13 @@
 .reader-menu-source a { color: inherit; }
 @media (min-width: 651px) { .reader-dialog-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
+/* A compact player keeps recitation running when the verse popup closes. */
+.reader-player { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 34; display: flex; align-items: center; gap: 8px; padding: 8px; background: #fafbf9f5; border: 1px solid #dfe7e1; border-radius: 10px; box-shadow: 0 8px 24px #253f2b26; }
+.reader-player[hidden] { display: none; }
+.reader-player-open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: #20332d; font-size: 12px; font-weight: 600; padding: 4px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-player-stop { border: 1px solid #cbdad0; background: #fff; border-radius: 7px; color: #175d4e; font-weight: 700; font-size: 12px; padding: 7px 10px; cursor: pointer; }
+@media (max-width: 649px) { html[data-reader-fullscreen="true"] .reader-player { bottom: calc(66px + env(safe-area-inset-bottom)); } }
+
 @media (max-width: 649px) {
   .reader-fullscreen-toggle { display: block; }
   html[data-reader-fullscreen="true"] .reader-main { padding: 0 6px calc(58px + env(safe-area-inset-bottom)); }
