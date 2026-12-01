@@ -219,7 +219,10 @@ Recitation uses one persistent audio element instead of the verse dialog. The
 client chains ayah to ayah on the media element's `ended` event without waiting
 on the network, preloads the next URL, and publishes Media Session metadata and
 lock-screen handlers. A compact player bar keeps the status and a Stop control
-reachable after the popup closes.
+reachable after the popup closes. Surah, juz, and whole-Quran queues are built
+client-side from the surah ayah counts plus the juz boundaries the server embeds
+in the reader page; audio files themselves come from Quran Foundation's
+published Alafasy file layout.
 
 ## Performance
 
