@@ -8,6 +8,10 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- Recitation can now play a whole surah, a whole juz, or the entire Quran in
+  order from the reader tools, using the same playback engine and bottom player.
+  The reader builds those queues from the bundled dataset, including the juz
+  boundaries, and asks for confirmation before streaming the whole Quran.
 - Recitation now keeps playing after the verse popup closes. One persistent
   audio element chains ayah to ayah as each one ends, preloads the next URL
   while the current ayah plays, and exposes lock-screen controls and metadata

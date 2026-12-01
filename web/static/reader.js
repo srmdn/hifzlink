@@ -32,7 +32,7 @@
   const pencilBase = 'https://cdn.quran.ws/svg/elements/v2.0.0/words/';
   const pageURL = n => `/quran?page=${n}&lang=${encodeURIComponent(root.dataset.lang)}`;
   const make = (name, attrs) => { const el = document.createElementNS('http://www.w3.org/2000/svg', name); for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value); return el; };
-  let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, spread = false, preferredSurah = null;
+  let page = Number(root.dataset.page), selected = null, selectedPage = page, request = 0, start = null, blockClickUntil = 0, spread = false, preferredSurah = null, pageJuz = 0;
   let audioRepeat = 1, audioEnd = 0, audioPause = false;
   const audioCache = new Map();
   const pencilStyles = ['underline', 'highlight'], pencilColors = ['ink', 'red', 'blue'];
@@ -68,6 +68,7 @@
   const fullscreenJuz = root.querySelector('[data-fs-juz]');
   const fullscreenKey = 'hifzlink.reader-fullscreen.v1';
   const phoneViewport = window.matchMedia('(max-width: 649px)');
+  const juzRanges = (() => { try { return JSON.parse(root.dataset.readerJuz || '[]'); } catch (_) { return []; } })();
   let fullscreen = false, chromeTimer = null;
   const translationCache = new Map();
   let translationsOn = false, translationsRefs = [], pageTranslationRefs = [], translationsRequest = 0;
@@ -747,6 +748,7 @@
     root.querySelectorAll('[data-layout]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.layout) === (spread ? 2 : 1))));
     root.querySelector('[data-page-label]').textContent = `${copy('Page', 'Halaman')} ${pageRange}`;
     root.querySelector('[data-juz-label]').textContent = '';
+    pageJuz = 0;
     root.querySelector('[data-page-location]').textContent = 'MADINAH MUSHAF';
     status.textContent = `${pageRange} / 604`;
     if (fullscreenPage) fullscreenPage.textContent = `${copy('Page', 'Halaman')} ${pageRange}`;
@@ -836,6 +838,7 @@
       const juz = verse.juz === lastVerse.juz ? `${verse.juz}` : `${verse.juz}–${lastVerse.juz}`;
       const name = first.surah === last.surah ? verse.surah_name : `${verse.surah_name} – ${lastVerse.surah_name}`;
       root.querySelector('[data-juz-label]').textContent = `Juz ${juz}`;
+      pageJuz = Number(verse.juz);
       if (fullscreenJuz) fullscreenJuz.textContent = ` · Juz ${juz}`;
       root.querySelector('[data-page-location]').textContent = `${name} · ${first.surah}:${first.ayah}–${end} · Juz ${juz}`;
       const preferredOption = Array.from(surahSelect.options).find(o => Number(o.value) === preferredSurah);
@@ -853,8 +856,6 @@
   async function openVerse(surah, ayah, versePage) {
     const ref = `${surah}:${ayah}`;
     hideWordTip();
-    // Keep a run going when its own verse is reopened from the player bar.
-    if (!player.active || player.current !== ref) stopAudio('');
     selected = ref; selectedPage = versePage;
     audioEnd = ayah;
     document.querySelector('[data-audio-status]').textContent = '';
@@ -1051,12 +1052,17 @@
   }
   function finishPlayback() { stopAudio(copy('Recitation finished.', 'Bacaan selesai.')); }
   function failPlayback() { stopAudio(copy('Recitation is unavailable right now.', 'Bacaan belum tersedia saat ini.')); }
-  function startPlayback() {
-    if (!selected) return;
-    const [surah, first] = selected.split(':').map(Number);
-    const last = Math.max(first, audioEnd || first);
-    player.queue = [];
-    for (let ayah = first; ayah <= last; ayah += 1) player.queue.push(`${surah}:${ayah}`);
+  function startPlayback(refs) {
+    let queue = refs;
+    if (!queue) {
+      if (!selected) return;
+      const [surah, first] = selected.split(':').map(Number);
+      const last = Math.max(first, audioEnd || first);
+      queue = [];
+      for (let ayah = first; ayah <= last; ayah += 1) queue.push(`${surah}:${ayah}`);
+    }
+    if (!queue.length) return;
+    player.queue = queue.slice();
     player.index = 0;
     player.round = 1;
     player.rounds = audioRepeat === 0 ? Infinity : audioRepeat;
@@ -1065,6 +1071,29 @@
     document.querySelector('[data-audio-toggle]').textContent = copy('Stop', 'Berhenti');
     showPlayer(copy('Loading recitation…', 'Memuat bacaan…'));
     playQueueIndex(++player.token, true);
+  }
+  function surahQueue(number) {
+    const option = Array.from(surahSelect.options).find(item => Number(item.value) === number);
+    const count = Number(option?.dataset.ayahs || 0);
+    const queue = [];
+    for (let ayah = 1; ayah <= count; ayah += 1) queue.push(`${number}:${ayah}`);
+    return queue;
+  }
+  function juzQueue(number) {
+    const range = juzRanges.find(item => Number(item.n) === Number(number));
+    if (!range) return [];
+    const queue = [];
+    for (let surah = Number(range.s); surah <= Number(range.ls); surah += 1) {
+      const first = surah === Number(range.s) ? Number(range.a) : 1;
+      const last = surah === Number(range.ls) ? Number(range.la) : Number(Array.from(surahSelect.options).find(item => Number(item.value) === surah)?.dataset.ayahs || 0);
+      for (let ayah = first; ayah <= last; ayah += 1) queue.push(`${surah}:${ayah}`);
+    }
+    return queue;
+  }
+  function quranQueue() {
+    const queue = [];
+    for (let surah = 1; surah <= 114; surah += 1) queue.push(...surahQueue(surah));
+    return queue;
   }
   audioElement().addEventListener('ended', () => {
     if (!player.active) return;
@@ -1099,6 +1128,25 @@
     if (!player.current) return;
     const [surah, ayah] = player.current.split(':').map(Number);
     openVerse(surah, ayah, page);
+  });
+  document.querySelector('[data-play-surah]')?.addEventListener('click', () => {
+    const surah = Number(surahSelect.value) || Number((selected || '1:1').split(':')[0]);
+    startPlayback(surahQueue(surah));
+    menu.close();
+  });
+  document.querySelector('[data-play-juz]')?.addEventListener('click', () => {
+    const queue = juzQueue(pageJuz);
+    if (!queue.length) {
+      menu.querySelector('[data-menu-status]').textContent = copy('Open a page first so the reader knows the juz.', 'Buka halaman dulu agar juz diketahui.');
+      return;
+    }
+    startPlayback(queue);
+    menu.close();
+  });
+  document.querySelector('[data-play-quran]')?.addEventListener('click', () => {
+    if (!window.confirm(copy('Playing the whole Quran streams a large amount of audio. Continue?', 'Memutar seluruh Quran mengunduh audio dalam jumlah besar. Lanjutkan?'))) return;
+    startPlayback(quranQueue());
+    menu.close();
   });
   dialog.addEventListener('close', () => {
     // A close event from the previous dialog can arrive after a new verse opened.
