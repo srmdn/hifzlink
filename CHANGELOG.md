@@ -8,6 +8,11 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- The reader can now offer to continue recitation from the last ayah after a
+  reload. The played queue and position are stored in the browser, and the offer
+  appears as a small bar above the page; it never starts playing on its own,
+  only after the reader taps Continue. Finishing a queue or dismissing the offer
+  clears the stored position.
 - Recitation can now play a whole surah, a whole juz, or the entire Quran in
   order from the reader tools, using the same playback engine and bottom player.
   The reader builds those queues from the bundled dataset, including the juz

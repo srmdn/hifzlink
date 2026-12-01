@@ -107,6 +107,8 @@
 .reader-player[hidden] { display: none; }
 .reader-player-open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: #20332d; font-size: 12px; font-weight: 600; padding: 4px 6px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reader-player-stop { border: 1px solid #cbdad0; background: #fff; border-radius: 7px; color: #175d4e; font-weight: 700; font-size: 12px; padding: 7px 10px; cursor: pointer; }
+.reader-resume-status { flex: 1; min-width: 0; color: #20332d; font-size: 12px; font-weight: 600; padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-resume-dismiss { border: 0; background: none; color: #5a6b62; font-size: 16px; line-height: 1; padding: 6px 8px; cursor: pointer; }
 @media (max-width: 649px) { html[data-reader-fullscreen="true"] .reader-player { bottom: calc(66px + env(safe-area-inset-bottom)); } }
 
 @media (max-width: 649px) {
