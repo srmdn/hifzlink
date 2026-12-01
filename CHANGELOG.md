@@ -102,6 +102,11 @@ The format is inspired by Keep a Changelog.
 
 ### Fixed
 
+- Fixed recitation for ayahs the Content API did not return. The reader and the
+  ayah page now build the published Alafasy file URL directly instead of asking
+  the Content API for it, so playback no longer fails with "recitation is
+  unavailable" for those verses and starts without a per-verse lookup. A failed
+  audio file now reports an error instead of leaving the player waiting.
 - Corrected the reader recitation label. The audio stream is Mishary Rashid
   Alafasy from Quran Foundation; the player no longer calls it Abdul Basit
   Murattal. The recitation ID and the displayed name now come from one

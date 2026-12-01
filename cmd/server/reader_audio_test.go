@@ -2,30 +2,24 @@ package main
 
 import "testing"
 
-// Quran Foundation recitation IDs and the reciter each one plays. Keep this in
-// sync with the provider's recitations resource when the reader uses a new ID.
-var qfRecitationNames = map[int]string{
-	1:  "AbdulBaset AbdulSamad (Mujawwad)",
-	2:  "AbdulBaset AbdulSamad (Murattal)",
-	3:  "Abdur-Rahman as-Sudais",
-	4:  "Abu Bakr al-Shatri",
-	5:  "Hani ar-Rifai",
-	6:  "Mahmoud Khalil Al-Husary",
-	7:  "Mishary Rashid Alafasy",
-	8:  "Mohamed Siddiq al-Minshawi (Mujawwad)",
-	9:  "Mohamed Siddiq al-Minshawi (Murattal)",
-	10: "Sa`ud ash-Shuraym",
-	11: "Mohamed al-Tablawi",
-	12: "Mahmoud Khalil Al-Husary (Muallim)",
+func TestReaderRecitationMatchesPublishedLayout(t *testing.T) {
+	if readerRecitationPath != "Alafasy" || readerRecitationName != "Mishary Rashid Alafasy" {
+		t.Fatalf("reader recitation is %q (%q); update the URL layout and label together", readerRecitationPath, readerRecitationName)
+	}
 }
 
-func TestReaderRecitationNameMatchesID(t *testing.T) {
-	want, ok := qfRecitationNames[readerRecitationID]
-	if !ok {
-		t.Fatalf("reader recitation %d has no known reciter; add it before using it", readerRecitationID)
-	}
-	if readerRecitationName != want {
-		t.Fatalf("reader labels recitation %d as %q, but it is %q", readerRecitationID, readerRecitationName, want)
+func TestReaderAudioURL(t *testing.T) {
+	for _, tc := range []struct {
+		surah, ayah int
+		want        string
+	}{
+		{1, 1, "https://verses.quran.com/Alafasy/mp3/001001.mp3"},
+		{2, 255, "https://verses.quran.com/Alafasy/mp3/002255.mp3"},
+		{114, 6, "https://verses.quran.com/Alafasy/mp3/114006.mp3"},
+	} {
+		if got := readerAudioURL(tc.surah, tc.ayah); got != tc.want {
+			t.Errorf("readerAudioURL(%d, %d) = %q, want %q", tc.surah, tc.ayah, got, tc.want)
+		}
 	}
 }
 

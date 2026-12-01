@@ -553,16 +553,9 @@ func (s *server) handleAyahPage(w http.ResponseWriter, r *http.Request) {
 
 	tafsirContent := s.tafsirFor(lang, surah, ayah)
 
-	// Fetch verse data from QF Content API (audio, Uthmani text).
-	var qfAudioURL string
-	if s.qf != nil {
-		verseKey := fmt.Sprintf("%d:%d", surah, ayah)
-		if vd, err := s.qf.FetchVerse(verseKey, 7); err != nil {
-			log.Printf("qfclient: verse %s: %v", verseKey, err)
-		} else {
-			qfAudioURL = vd.AudioURL
-		}
-	}
+	// The reader and the ayah page use the published recitation file layout, so
+	// audio does not depend on a per-verse Content API call.
+	qfAudioURL := readerAudioURL(surah, ayah)
 
 	langCopy := ayahCopy(lang)
 	ref := relations.FormatAyahRef(surah, ayah)
@@ -1663,20 +1656,12 @@ func (s *server) handleAPIAyah(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
-		if s.qf == nil {
-			http.Error(w, "recitation unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		verse, err := s.qf.FetchVerse(fmt.Sprintf("%d:%d", surah, ayah), readerRecitationID)
-		if err != nil || verse == nil || verse.AudioURL == "" {
+		audioURL := readerAudioURL(surah, ayah)
+		if !isSafeReaderAudioURL(audioURL) {
 			http.Error(w, "recitation unavailable", http.StatusBadGateway)
 			return
 		}
-		if !isSafeReaderAudioURL(verse.AudioURL) {
-			http.Error(w, "recitation unavailable", http.StatusBadGateway)
-			return
-		}
-		writeJSON(w, http.StatusOK, readerAudioResponse(verse.AudioURL))
+		writeJSON(w, http.StatusOK, readerAudioResponse(audioURL))
 		return
 	}
 
