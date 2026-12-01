@@ -114,12 +114,17 @@ func TestReaderVerseAudioEndpoint(t *testing.T) {
 	for _, tc := range []struct {
 		path string
 		want int
-	}{{"/api/ayah/1/1/audio", http.StatusServiceUnavailable}, {"/api/ayah/1/999/audio", http.StatusNotFound}} {
+	}{{"/api/ayah/1/1/audio", http.StatusOK}, {"/api/ayah/1/999/audio", http.StatusNotFound}} {
 		rr := httptest.NewRecorder()
 		s.handleAPIAyah(rr, httptest.NewRequest(http.MethodGet, tc.path, nil))
 		if rr.Code != tc.want {
 			t.Errorf("%s: got %d want %d", tc.path, rr.Code, tc.want)
 		}
+	}
+	rr := httptest.NewRecorder()
+	s.handleAPIAyah(rr, httptest.NewRequest(http.MethodGet, "/api/ayah/1/1/audio", nil))
+	if body := rr.Body.String(); !strings.Contains(body, "Alafasy/mp3/001001.mp3") || !strings.Contains(body, "Mishary Rashid Alafasy") {
+		t.Errorf("unexpected audio body: %s", body)
 	}
 	for _, tc := range []struct {
 		url  string
