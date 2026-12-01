@@ -100,6 +100,7 @@
 .reader-menu-home { display: inline-block; margin: 4px 8px 4px 0; border: 1px solid #cbdad0; background: #fff; border-radius: 7px; padding: 9px 13px; color: #175d4e; text-decoration: none; font-size: 13px; font-weight: 700; }
 .reader-menu-source { margin: 18px 0 0; font-size: 11px; color: #798c80; }
 .reader-menu-source a { color: inherit; }
+@media (min-width: 651px) { .reader-dialog-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 @media (max-width: 649px) {
   .reader-fullscreen-toggle { display: block; }

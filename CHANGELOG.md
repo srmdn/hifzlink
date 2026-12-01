@@ -8,6 +8,9 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- Added a share action to the reader verse popup. It opens the system share
+  sheet where available and otherwise copies a link to the public verse page,
+  which already carries the translation and similar-verse links.
 - Added a full-screen reading mode for phones, on by default. The mushaf page
   fills the viewport, a persistent bottom bar keeps page navigation, page
   context, and the reader tools within reach, and tapping the paper shows the
