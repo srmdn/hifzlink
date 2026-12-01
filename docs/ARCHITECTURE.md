@@ -215,6 +215,23 @@ choice can be turned off in the reader tools and is stored per browser.
 Full-screen mode is a presentation change only; the page images, verse geometry,
 marks, bookmarks, and translations are unaffected.
 
+Recitation uses one persistent audio element instead of the verse dialog. The
+client chains ayah to ayah on the media element's `ended` event without waiting
+on the network, preloads the next URL, and publishes Media Session metadata and
+lock-screen handlers. A compact player bar keeps the status and a Stop control
+reachable after the popup closes. Surah, juz, and whole-Quran queues are built
+client-side from the surah ayah counts plus the juz boundaries the server embeds
+in the reader page; audio files themselves come from Quran Foundation's
+published Alafasy file layout.
+
+The reader stores the queue it was playing and the ayah it reached in browser
+storage, and a fresh page offers to continue from that ayah in a small bar above
+the page. Nothing plays automatically: the stored queue is validated, rebuilt
+from the same client-side rules, and started only after the reader taps
+Continue. Finishing a queue or dismissing the offer clears the stored state, and
+because the page is not moved automatically, resuming an ayah that lives on
+another page keeps the current page while the player runs.
+
 ## Performance
 
 The Quran dataset is small enough for full in-memory loading.

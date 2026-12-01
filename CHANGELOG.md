@@ -8,6 +8,24 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
+- The reader can now offer to continue recitation from the last ayah after a
+  reload. The played queue and position are stored in the browser, and the offer
+  appears as a small bar above the page; it never starts playing on its own,
+  only after the reader taps Continue. Finishing a queue or dismissing the offer
+  clears the stored position.
+- Recitation can now play a whole surah, a whole juz, or the entire Quran in
+  order from the reader tools, using the same playback engine and bottom player.
+  The reader builds those queues from the bundled dataset, including the juz
+  boundaries, and asks for confirmation before streaming the whole Quran.
+- Recitation now keeps playing after the verse popup closes. One persistent
+  audio element chains ayah to ayah as each one ends, preloads the next URL
+  while the current ayah plays, and exposes lock-screen controls and metadata
+  through the Media Session API. A compact player bar shows the reciter and
+  ayah with a Stop button. The imitation pause now plays a silent media gap
+  instead of relying on a timer, so background playback keeps its timing.
+- Added a share action to the reader verse popup. It opens the system share
+  sheet where available and otherwise copies a link to the public verse page,
+  which already carries the translation and similar-verse links.
 - Added a full-screen reading mode for phones, on by default. The mushaf page
   fills the viewport, a persistent bottom bar keeps page navigation, page
   context, and the reader tools within reach, and tapping the paper shows the
@@ -96,6 +114,18 @@ The format is inspired by Keep a Changelog.
 - Added provisional word-level highlight suggestions to the curation queue.
   Administrators can adjust or clear them before acceptance; saved indices
   reference the unchanged Arabic verse text.
+
+### Fixed
+
+- Fixed recitation for ayahs the Content API did not return. The reader and the
+  ayah page now build the published Alafasy file URL directly instead of asking
+  the Content API for it, so playback no longer fails with "recitation is
+  unavailable" for those verses and starts without a per-verse lookup. A failed
+  audio file now reports an error instead of leaving the player waiting.
+- Corrected the reader recitation label. The audio stream is Mishary Rashid
+  Alafasy from Quran Foundation; the player no longer calls it Abdul Basit
+  Murattal. The recitation ID and the displayed name now come from one
+  server-side constant, with a test that fails when they diverge.
 
 ## [0.4.0] - 2026-10-13
 
