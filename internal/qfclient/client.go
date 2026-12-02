@@ -72,9 +72,9 @@ func New(clientID, clientSecret, authEndpoint, apiBase string) *Client {
 
 // FetchVerse returns verse data for the given key (e.g. "1:1").
 // Results are cached indefinitely for the lifetime of the process.
-// The caller chooses the recitation ID; Quran Foundation owns the ID-to-reciter
-// mapping, so the displayed name must come from the same caller (see
-// readerRecitationID and readerRecitationName in the server).
+// The caller chooses the recitation ID for this API call; Quran Foundation owns
+// the ID-to-reciter mapping, so any displayed name must come from the same caller
+// (see readerRecitationPath and readerRecitationName in the server).
 func (c *Client) FetchVerse(verseKey string, recitationID int) (*VerseData, error) {
 	c.cacheMu.RLock()
 	v, ok := c.cache[verseKey]
