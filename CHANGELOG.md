@@ -117,6 +117,10 @@ The format is inspired by Keep a Changelog.
 
 ### Fixed
 
+- A blocked `play()` call now asks for a tap instead of silently stalling. When
+  the browser refuses to start recitation without a gesture, the reader shows
+  `Tap anywhere to keep listening` and starts the same ayah on the next pointer
+  or key press. The player status is also announced to screen readers.
 - Fixed recitation for ayahs the Content API did not return. The reader and the
   ayah page now build the published Alafasy file URL directly instead of asking
   the Content API for it, so playback no longer fails with "recitation is
@@ -124,8 +128,9 @@ The format is inspired by Keep a Changelog.
   audio file now reports an error instead of leaving the player waiting.
 - Corrected the reader recitation label. The audio stream is Mishary Rashid
   Alafasy from Quran Foundation; the player no longer calls it Abdul Basit
-  Murattal. The recitation ID and the displayed name now come from one
-  server-side constant, with a test that fails when they diverge.
+  Murattal. That fix put the recitation ID and the displayed name in one
+  server-side constant pair, with a test that fails when they diverge; the URL
+  fix above later replaced the ID lookup with the published path and name.
 
 ## [0.4.0] - 2026-10-13
 

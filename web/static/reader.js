@@ -891,7 +891,7 @@
   const resumeStatus = root.querySelector('[data-resume-status]');
   const resumePlay = root.querySelector('[data-resume-play]');
   const resumeKey = 'hifzlink.reader-audio-resume.v1';
-  const player = { queue: [], index: 0, round: 1, rounds: 1, active: false, token: 0, gap: false, current: null, prefetch: null, source: null };
+  const player = { queue: [], index: 0, round: 1, rounds: 1, active: false, token: 0, gap: false, current: null, prefetch: null, source: null, gesturePending: false };
   let silenceURL = '';
   function audioLimit() {
     const surah = Number((selected || '0:0').split(':')[0]);
@@ -935,6 +935,28 @@
     if (playerStatus) playerStatus.textContent = label;
     if (playerBar) playerBar.hidden = !player.active;
   }
+  // A blocked play() used to leave the player sitting on its last label. Ask for
+  // a tap instead, then start the same ayah from that gesture.
+  function playWithGestureFallback(token) {
+    const audio = audioElement();
+    const attempt = audio?.play();
+    if (!attempt || typeof attempt.catch !== 'function') return;
+    attempt.catch(() => {
+      if (!player.active || token !== player.token || player.gesturePending) return;
+      player.gesturePending = true;
+      audioStatusEl().textContent = copy('Playback is waiting for a tap.', 'Pemutaran menunggu ketukan.');
+      showPlayer(copy('Tap anywhere to keep listening.', 'Ketuk di mana saja untuk melanjutkan.'));
+      const resume = () => {
+        document.removeEventListener('pointerdown', resume, true);
+        document.removeEventListener('keydown', resume, true);
+        player.gesturePending = false;
+        if (!player.active || token !== player.token) return;
+        playQueueIndex(token, false);
+      };
+      document.addEventListener('pointerdown', resume, true);
+      document.addEventListener('keydown', resume, true);
+    });
+  }
   function updateMediaSession(ref, data) {
     if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
     const [surah, ayah] = ref.split(':');
@@ -963,6 +985,7 @@
     player.active = false;
     player.token += 1;
     player.current = null;
+    player.gesturePending = false;
     const audio = audioElement();
     if (audio) { audio.pause(); audio.removeAttribute('src'); audio.dataset.kind = ''; audio.hidden = true; }
     if (player.prefetch) { player.prefetch.src = ''; player.prefetch = null; }
@@ -1034,7 +1057,7 @@
     audioStatusEl().textContent = label;
     showPlayer(label);
     updateMediaSession(ref, data);
-    audio.play().catch(() => { /* Background playback can require the next gesture. */ });
+    playWithGestureFallback(token);
     primeNext();
   }
   function playGap() {
@@ -1075,6 +1098,7 @@
     player.gap = options.gap !== undefined ? Boolean(options.gap) : audioPause;
     player.source = options.source || null;
     player.active = true;
+    player.gesturePending = false;
     document.querySelector('[data-audio-toggle]').textContent = copy('Stop', 'Berhenti');
     showPlayer(copy('Loading recitation…', 'Memuat bacaan…'));
     renderResume(null);
