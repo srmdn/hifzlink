@@ -6,6 +6,20 @@ The format is inspired by Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Recorded four curated pairs accepted through the admin queue in the seed:
+  2:49–14:6, 2:62–2:262, 2:62–2:277, and 2:63–7:171, keeping the production
+  categories and blank notes.
+- Added `scripts/validate_seed`, which checks every seed reference against the
+  Quran dataset, enforces canonical pair order, and rejects duplicates. CI runs
+  it with the other validators.
+
+### Fixed
+
+- Restored canonical pair order for five seed entries that stored the later
+  verse first. The relations themselves are unchanged.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
