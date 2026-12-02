@@ -34,6 +34,9 @@ jobs:
       - name: Validate Quran dataset
         run: go run ./scripts/validate
 
+      - name: Validate relations seed
+        run: go run ./scripts/validate_seed
+
       - name: Validate translations
         run: go run ./scripts/validate_translations
 

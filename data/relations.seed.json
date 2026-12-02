@@ -216,8 +216,8 @@
     "note": "Both deny there is anything beyond the first death but 37:59 says 'mawtatana al-ula' while 44:35 says 'mawtatuna al-ula' — a single letter difference in the possessive suffix."
   },
   {
-    "ayah1": "38:74",
-    "ayah2": "2:34",
+    "ayah1": "2:34",
+    "ayah2": "38:74",
     "category": "",
     "note": "Both describe Iblis refusing to prostrate and being among the disbelievers but 38:74 adds 'istakbara' (acted arrogantly) before 'wa kana min al-kafirin', which 2:34 omits."
   },
@@ -690,8 +690,8 @@
     "note": "Both opening verses begin with 'qul a'udhu bi rabb' but differ in the next word: 'al-falaq' in Al-Falaq vs 'al-nas' in Al-Nas — reciting one opening with the other's continuation is a common error in nightly prayers."
   },
   {
-    "ayah1": "87:1",
-    "ayah2": "56:74",
+    "ayah1": "56:74",
+    "ayah2": "87:1",
     "category": "",
     "note": "87:1 'sabbih isma rabbika al-a'la' and 56:74 'fa sabbih bismi rabbika al-'azim' both command glorifying the Lord's name but differ in the divine attribute: al-a'la (Most High) vs al-'azim (Most Great)."
   },
@@ -702,8 +702,8 @@
     "note": "84:7 'fa amma man utiya kitabahu bi yaminihi' and 84:10 'wa amma man utiya kitabahu wara'a zahrihi' are the parallel conditionals in Al-Inshiqaq — right hand vs behind the back."
   },
   {
-    "ayah1": "88:1",
-    "ayah2": "79:15",
+    "ayah1": "79:15",
+    "ayah2": "88:1",
     "category": "",
     "note": "88:1 'hal ataka hadith al-ghashiyah' and 79:15 'hal ataka hadith Musa' both use the rhetorical 'hal ataka hadith...' (Has the account of ... reached you?) formula — the same opening introducing different narratives."
   },
@@ -738,8 +738,8 @@
     "note": "Both contain the identical phrase 'innama amruhu idha arada shay'an an yaqula lahu kun fa yakun' — a verbatim lafzi match across Ya-Sin and Ghafir."
   },
   {
-    "ayah1": "50:39",
-    "ayah2": "20:130",
+    "ayah1": "20:130",
+    "ayah2": "50:39",
     "category": "",
     "note": "50:39 'fa isbir 'ala ma yaquluna wa sabbih bi hamdi rabbika qabla tuluu' al-shams wa qabla al-ghurub' and 20:130 are nearly identical but 20:130 adds 'qabla ghurubaha' with the feminine pronoun — a single-letter difference that recitors frequently miss."
   },
@@ -840,8 +840,8 @@
     "note": "9:111 'inna Allah ishtara mina al-mu'minin anfusahum wa amwalahum bi anna lahum al-jannah' and 61:10-11 both describe the divine exchange of lives and wealth for Paradise — the same 'anfus + amwal' pair appears in both, but with different wording and context."
   },
   {
-    "ayah1": "80:17",
-    "ayah2": "74:19",
+    "ayah1": "74:19",
+    "ayah2": "80:17",
     "category": "",
     "note": "80:17 'qutila al-insan ma akfarah' (cursed is man, how ungrateful he is) and 74:19 'qutila kayfa qaddar' (cursed is how he calculated) both use the exclamatory 'qutila' curse formula with different objects — man's ingratitude vs man's planning."
   },
@@ -1714,5 +1714,29 @@
     "ayah2": "2:78",
     "category": "other",
     "note": "Both verses carry the root ya’lam. 2:77 uses the singular ya’lamu (“Allah knows”), while 2:78 uses the plural lā ya’lamūna (“they do not know”). The verses are adjacent, so a reciter can slide from the singular into the plural at the verse boundary and jump a whole ayah."
+  },
+  {
+    "ayah1": "2:49",
+    "ayah2": "14:6",
+    "category": "lafzi",
+    "note": ""
+  },
+  {
+    "ayah1": "2:62",
+    "ayah2": "2:262",
+    "category": "lafzi",
+    "note": ""
+  },
+  {
+    "ayah1": "2:62",
+    "ayah2": "2:277",
+    "category": "lafzi",
+    "note": ""
+  },
+  {
+    "ayah1": "2:63",
+    "ayah2": "7:171",
+    "category": "lafzi",
+    "note": ""
   }
 ]
