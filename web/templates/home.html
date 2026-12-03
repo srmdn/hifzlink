@@ -11,17 +11,17 @@
       <div class="redesign-actions"><a class="redesign-primary" href="/quran?lang={{.Lang}}">{{if eq .Lang "id"}}Baca Al-Quran{{else}}Open the Quran{{end}}</a><a href="{{.SearchURL}}">{{if eq .Lang "id"}}Jelajahi ayat serupa{{else}}Explore similar verses{{end}}</a></div>
       <p class="redesign-note">{{.UI.noAccount}}</p>
     </section>
-    {{if .FeaturedPairs}}{{with index .FeaturedPairs 0}}<div class="redesign-pair"><p class="redesign-kicker">{{if eq $.Lang "id"}}CONTOH PERBANDINGAN{{else}}VERSE COMPARISON{{end}}</p><div class="redesign-verse"><span>{{.Ref1}}</span><p lang="ar" dir="rtl">{{.Ayah1.TextAR}}</p></div><div class="redesign-verse"><span>{{.Ref2}}</span><p lang="ar" dir="rtl">{{.Ayah2.TextAR}}</p></div><a href="{{.URL}}">{{if eq $.Lang "id"}}Lihat perbandingan{{else}}See a comparison{{end}}</a></div>{{end}}{{end}}
+    {{with .HeroPair}}<div class="redesign-pair"><p class="redesign-kicker">{{if eq $.Lang "id"}}CONTOH PERBANDINGAN{{else}}VERSE COMPARISON{{end}}</p><div class="redesign-verse"><span>{{.Ref1}}</span><p lang="ar" dir="rtl">{{.Ayah1.TextAR}}</p></div><div class="redesign-verse"><span>{{.Ref2}}</span><p lang="ar" dir="rtl">{{.Ayah2.TextAR}}</p></div><a href="{{.URL}}">{{if eq $.Lang "id"}}Lihat perbandingan{{else}}See a comparison{{end}}</a></div>{{end}}
   </div>
   <section class="redesign-start"><p class="redesign-kicker">{{if eq .Lang "id"}}MULAI{{else}}GET STARTED{{end}}</p><h2>{{if eq .Lang "id"}}Apa yang ingin kamu lakukan?{{else}}What would you like to do?{{end}}</h2><div class="redesign-grid"><a href="/quran?lang={{.Lang}}"><strong>{{if eq .Lang "id"}}Baca Al-Quran{{else}}Read the Quran{{end}}</strong><span>{{if eq .Lang "id"}}Buka halaman mushaf.{{else}}Open a mushaf page.{{end}}</span></a><a href="{{.SearchURL}}"><strong>{{if eq .Lang "id"}}Bandingkan ayat{{else}}Compare verses{{end}}</strong><span>{{if eq .Lang "id"}}Temukan dan pelajari ayat serupa.{{else}}Find and review similar verses.{{end}}</span></a><a href="{{.PracticeURL}}"><strong>{{if eq .Lang "id"}}Latihan{{else}}Practice{{end}}</strong><span>{{if eq .Lang "id"}}Ulangi hafalanmu.{{else}}Review what you have memorised.{{end}}</span></a></div></section>
   {{if .Continuation}}<div class="redesign-practice">{{template "continuation-challenge" .}}</div>{{end}}
   <section class="home-study" aria-labelledby="weekly-title">
     <div class="home-study-intro">
       <p class="home-eyebrow" id="weekly-title">{{.UI.weekly}} <span class="home-editor">{{.UI.editor}}</span></p>
-      <h2>An-Naba<br><span>&amp; At-Takaathur</span></h2>
+      {{with .Weekly}}<h2>{{.Name1}}<br><span>&amp; {{.Name2}}</span></h2>{{end}}
       <p>{{.UI.weeklyDescription}}</p>
       <a class="home-link" href="{{.WeeklyURL}}">{{.UI.weeklyStart}} <span aria-hidden="true">→</span></a>
-      <p class="home-study-context">Juz 30 <span aria-hidden="true">/</span> 78:4–5 &amp; 102:3–4</p>
+      {{with .Weekly}}<p class="home-study-context">{{.Context}}</p>{{end}}
     </div>
     <div class="home-pairs" aria-label="{{.UI.featured}}">
       {{range .FeaturedPairs}}
