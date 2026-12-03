@@ -52,9 +52,9 @@ func TestLearningPagesRenderCanonicalVerses(t *testing.T) {
 		surah, ayah int
 		label       string
 	}{
-		{"/", 78, 4, "Read the Quran."},
-		{"/practice?surah=78", 78, 5, "Reveal 78:5"},
-		{"/practice?surah=102&lang=id", 102, 4, "Tampilkan 102:4"},
+		{"/", 15, 1, "Read the Quran."},
+		{"/practice?surah=2", 2, 59, "Reveal 2:59"},
+		{"/practice?surah=12&lang=id", 12, 23, "Tampilkan 12:23"},
 	} {
 		t.Run(tc.url, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, tc.url, nil)
@@ -103,6 +103,25 @@ func TestHomepageIncludesLocalizedOriginStory(t *testing.T) {
 	}
 }
 
+func TestHomepageEditorialExamples(t *testing.T) {
+	s := newLearningTestServer(t)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	w := httptest.NewRecorder()
+	s.handleHome(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d", w.Code)
+	}
+	body := w.Body.String()
+	for _, want := range []string{"15:1", "27:1", "2:58", "7:161", "2:59", "7:162", "12:22", "Juz 1 &amp; 9"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("homepage missing editorial example %q", want)
+		}
+	}
+	if strings.Contains(body, "78:4") {
+		t.Error("homepage still shows the previous examples")
+	}
+}
+
 func TestPracticeSetupAndInvalidRequests(t *testing.T) {
 	s := newLearningTestServer(t)
 	for _, tc := range []struct {
@@ -125,6 +144,13 @@ func TestPracticeSetupAndInvalidRequests(t *testing.T) {
 		}
 		if tc.url == "/practice" && tc.method == http.MethodGet && !strings.Contains(w.Body.String(), `name="surah"`) {
 			t.Error("practice setup missing")
+		}
+		if tc.url == "/practice" && tc.method == http.MethodGet {
+			for _, want := range []string{`value="2"`, `value="12"`} {
+				if !strings.Contains(w.Body.String(), want) {
+					t.Errorf("practice setup missing passage %s", want)
+				}
+			}
 		}
 	}
 }

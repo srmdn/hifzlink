@@ -20,7 +20,7 @@
     <h1>{{.UI.setup}}</h1><p class="home-lead">{{.UI.setupLead}}</p>
     <form class="practice-setup" method="GET" action="/practice">
       <input type="hidden" name="lang" value="{{.Lang}}">
-      <div class="practice-fields"><label>{{.UI.passage}}<select name="surah"><option value="78">An-Naba · 78:4–5</option><option value="102">At-Takaathur · 102:3–4</option></select></label><div><span>{{.UI.mode}}</span><p>{{.UI.textMode}}</p></div></div>
+      <div class="practice-fields"><label>{{.UI.passage}}<select name="surah"><option value="2">Al-Baqara · 2:58–59</option><option value="12">Yusuf · 12:22–23</option></select></label><div><span>{{.UI.mode}}</span><p>{{.UI.textMode}}</p></div></div>
       <button type="submit" class="home-button primary">{{.UI.start}} <span aria-hidden="true">→</span></button>
     </form>
   {{end}}

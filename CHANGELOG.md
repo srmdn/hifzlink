@@ -15,6 +15,14 @@ The format is inspired by Keep a Changelog.
   Quran dataset, enforces canonical pair order, and rejects duplicates. CI runs
   it with the other validators.
 
+### Changed
+
+- Homepage editorial examples now compare verses from different juz: 15:1/27:1
+  in the hero, 12:22–23 against 28:14 in the continuation challenge, and
+  2:58–59 against 7:161–162 in the featured pair. The practice setup offers the
+  Al-Baqarah and Yusuf passages; the previous An-Naba and At-Takaathur links
+  still resolve.
+
 ### Fixed
 
 - Restored canonical pair order for five seed entries that stored the later
