@@ -28,7 +28,7 @@ audio, and administrator access require optional configuration; see the
 - [Local setup, configuration, and API](docs/LOCAL-DEVELOPMENT.md)
 - [Contributing and checks](CONTRIBUTING.md)
 - [Curation workflow](docs/CURATION.md)
-- [Architecture](docs/ARCHITECTURE.md) · [Project scope](docs/PROJECT.md) · [Roadmap](docs/ROADMAP.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Git workflow](docs/GIT-WORKFLOW.md) · [Changelog](CHANGELOG.md)
 - [Sources and attribution](NOTICE.md) · [License](LICENSE)
 
