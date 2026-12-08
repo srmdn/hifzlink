@@ -195,12 +195,6 @@ The format is inspired by Keep a Changelog.
   mode, and added a branded, localized 404 page.
 - Unified shared UI colors around a dark green palette.
 
-- Defined the pull-request `feature -> staging -> main` workflow and archived
-  the legacy `production` source after the VPS migration
-- Recorded the verified production VPS migration from `production` to `main`.
-- Enabled GitHub branch protection for `main` and `staging` and moved the local
-  release worktree to `main`.
-
 ## [0.2.3] - 2026-04-18 — QF integration, practice tools, surah index redesign
 
 ### Added
@@ -279,11 +273,8 @@ The format is inspired by Keep a Changelog.
 
 ### Added
 
-- `docs/CURATION.md`: contributor workflow for adding and verifying mutashabihat pairs, including format reference, category guide, verification checklist, and common mistakes
 - expanded `data/relations.seed.json` from 9 to 67 curated mutashabihat pairs covering surahs 2 through 114 across all confusion-pattern categories
 - GitHub issue templates: bug report, feature request, data report (`.github/ISSUE_TEMPLATE/`)
-- homepage screenshot in `docs/screenshots/homepage.webp`, referenced in README
-- Mermaid architecture diagram and request flow sequence diagram in `docs/ARCHITECTURE.md`
 
 ## [0.2.0] - 2026-03-24 — Milestone 2 complete
 
@@ -316,8 +307,6 @@ The format is inspired by Keep a Changelog.
 
 - unit tests for `internal/search` (Store, TranslationStore) and `internal/relations` (ParseAyahRef, Service)
 - handler tests for all API endpoints (`/api/ayah/`, `/api/relations`, `/api/surah/`, `/api/juz/`) covering `lang` modes, error paths, and duplicate handling
-- `docs/` folder; moved `PROJECT.md`, `ARCHITECTURE.md`, `STATUS.md`, `ROADMAP.md`, `DESIGN.md`, `TRANSLATIONS.md`, `VERSIONING.md` into it
-- open source governance docs (`CONTRIBUTING.md`, `VERSIONING.md`, `NOTICE.md`, `LICENSE`)
 - full dataset pipeline scripts: `scripts/import`, `scripts/validate`, `scripts/seed_relations`
 - `scripts/validate_translations` command for translation key-format validation and optional coverage reporting (`-report`)
 - friendly not-found page for invalid or missing ayah references
@@ -333,7 +322,6 @@ The format is inspired by Keep a Changelog.
 - invalid search input redirects back with an inline error message and pre-filled input
 - surah and juz pair lists: Compare button added per pair for direct navigation
 - compare page: back link points to ayah1 instead of generic Home
-- updated all internal cross-references and `README.md` links to reflect new `docs/` paths
 
 ## [0.1.0] - 2026-03-15
 
