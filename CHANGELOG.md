@@ -25,6 +25,8 @@ The format is inspired by Keep a Changelog.
 
 ### Fixed
 
+- Increased the contrast of secondary text in the homepage hero.
+- Formatted key page links in `llms.txt` as Markdown links.
 - Restored canonical pair order for five seed entries that stored the later
   verse first. The relations themselves are unchanged.
 
