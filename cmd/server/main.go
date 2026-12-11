@@ -2039,6 +2039,7 @@ func (s *server) handleSitemap(w http.ResponseWriter, r *http.Request) {
 func (s *server) handleLLMsTxt(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	fmt.Fprint(w, `# HifzLink
+
 > Open source tool for Quran memorization: find and compare mutashabihat (similar verses that confuse reciters during recitation).
 
 Author: Said Ramadhan
@@ -2047,19 +2048,20 @@ Topics: Quran, mutashabihat, Quran memorization, hifz, Islamic tools, verse comp
 Content-Type: interactive tool, verse database
 Update-Cadence: irregular
 
-## Key Pages
-- /: Home - overview and entry point
-- /methodology: Pair definitions, categories, sources, and review process
-- /surah: Browse mutashabihat pairs organized by surah
-- /juz: Browse mutashabihat pairs organized by juz
-- /search: Search by ayah reference (60:8), surah number, or surah name
-- /compare: Side-by-side verse comparison with word-level highlights
-
-## About
 HifzLink helps memorizers review similar Quran verses (mutashabihat). It indexes all 6,236 ayahs and curates pairs where reciters commonly slip from one verse to another. Free to use and open source, with no account required for browsing. Sign in with Google to save pairs to personal collections.
 
+## Key Pages
+
+- [Home](https://hifz.click/): Overview and entry point
+- [Methodology](https://hifz.click/methodology): Pair definitions, categories, sources, and review process
+- [Surah index](https://hifz.click/surah): Browse mutashabihat pairs by surah
+- [Juz index](https://hifz.click/juz): Browse mutashabihat pairs by juz
+- [Search](https://hifz.click/search): Search by ayah reference (60:8), surah number, or surah name
+- [Example comparison](https://hifz.click/compare?ayah1=15:1&ayah2=27:1): Compare two verses side by side with word-level highlights
+
 ## Contact
-https://hifz.click
+
+- [HifzLink website](https://hifz.click/)
 `)
 }
 
