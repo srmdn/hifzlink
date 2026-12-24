@@ -5,6 +5,15 @@
 {{template "topbar" .}}
 <main class="practice-main">
   <a class="home-link practice-back" href="{{.HomeURL}}"><span aria-hidden="true">←</span> {{.UI.back}}</a>
+  {{if and (not .Continuation) .PracticePairs}}
+  <section class="play-quiz" data-quiz lang="{{.Lang}}">
+    <div class="quiz-intro" data-intro><span class="quiz-pill">✦ {{if eq .Lang "id"}}LATIHAN AYAT MIRIP{{else}}SIMILAR VERSE PRACTICE{{end}}</span><h1>{{if eq .Lang "id"}}Yuk, bedakan ayat mirip!{{else}}Let’s tell similar verses apart!{{end}}</h1><p>{{if eq .Lang "id"}}Pilih ayat yang sesuai dengan referensinya. Tak perlu buru-buru.{{else}}Choose the verse that matches the reference. Take your time.{{end}}</p><div class="quiz-facts"><span>🧩 {{len .PracticePairs}} {{if eq .Lang "id"}}soal{{else}}questions{{end}}</span><span>🌱 {{if eq .Lang "id"}}Belajar tanpa batas nyawa{{else}}Learn without lives{{end}}</span></div><button type="button" class="quiz-primary" data-start hidden>{{if eq .Lang "id"}}Mulai latihan{{else}}Start practice{{end}} →</button></div>
+    <div data-round hidden><div class="quiz-progress"><span>{{if eq .Lang "id"}}Latihan ayat mirip{{else}}Similar verse practice{{end}}</span><strong data-count></strong></div><div class="quiz-track"><span data-progress></span></div><p class="quiz-kicker">✦ {{if eq .Lang "id"}}PERHATIKAN BAIK-BAIK{{else}}TAKE A CLOSE LOOK{{end}}</p><h2>{{if eq .Lang "id"}}Mana ayat{{else}}Which verse is{{end}} <span data-ref></span>?</h2><p>{{if eq .Lang "id"}}Pilih satu ayat di bawah.{{else}}Choose one of the verses below.{{end}}</p><div data-options class="quiz-options"></div><div data-feedback class="quiz-feedback" role="status" hidden></div><button type="button" class="quiz-primary" data-next hidden>{{if eq .Lang "id"}}Lanjut{{else}}Continue{{end}} →</button></div>
+    <div data-results hidden><span class="quiz-celebrate" aria-hidden="true">🌟</span><span class="quiz-pill">{{if eq .Lang "id"}}LATIHAN SELESAI{{else}}PRACTICE COMPLETE{{end}}</span><h2>{{if eq .Lang "id"}}Alhamdulillah, selesai!{{else}}Alhamdulillah, well done!{{end}}</h2><p data-score></p><div data-review class="quiz-review"></div><button type="button" class="quiz-primary" data-restart>{{if eq .Lang "id"}}Latihan lagi{{else}}Practice again{{end}} ↻</button><a class="quiz-link" href="{{.HomeURL}}">{{if eq .Lang "id"}}Kembali ke beranda{{else}}Back to home{{end}}</a></div>
+    <noscript><p>{{if eq .Lang "id"}}Aktifkan JavaScript untuk latihan pilihan ayat. Latihan sambung ayat tetap tersedia di bawah.{{else}}Enable JavaScript for the verse quiz. Continuation practice is available below.{{end}}</p></noscript>
+    <div data-quiz-data hidden>{{range .PracticePairs}}<div data-pair data-ref1="{{.Ref1}}" data-ref2="{{.Ref2}}" data-url="{{.URL}}"><span lang="ar" dir="rtl">{{.Ayah1.TextAR}}</span><span lang="ar" dir="rtl">{{.Ayah2.TextAR}}</span></div>{{end}}</div>
+  </section>
+  {{end}}
   <p class="home-eyebrow">{{.UI.practice}}</p>
   {{if .Continuation}}
     <h1>{{.UI.practiceHeading}} {{.Continuation.Prompt.SurahName}}.</h1>
@@ -17,7 +26,7 @@
       <div class="home-actions"><button type="button" class="home-link" data-practice-reset>{{.UI.again}} <span aria-hidden="true">↻</span></button><a class="home-link" href="{{.PracticeURL}}">{{.UI.change}}</a></div>
     </section>
   {{else}}
-    <h1>{{.UI.setup}}</h1><p class="home-lead">{{.UI.setupLead}}</p>
+    <h2>{{.UI.setup}}</h2><p class="home-lead">{{.UI.setupLead}}</p>
     <form class="practice-setup" method="GET" action="/practice">
       <input type="hidden" name="lang" value="{{.Lang}}">
       <div class="practice-fields"><label>{{.UI.passage}}<select name="surah"><option value="2">Al-Baqara · 2:58–59</option><option value="12">Yusuf · 12:22–23</option></select></label><div><span>{{.UI.mode}}</span><p>{{.UI.textMode}}</p></div></div>

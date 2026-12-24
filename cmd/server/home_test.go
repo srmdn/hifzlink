@@ -52,7 +52,7 @@ func TestLearningPagesRenderCanonicalVerses(t *testing.T) {
 		surah, ayah int
 		label       string
 	}{
-		{"/", 15, 1, "Read the Quran."},
+		{"/", 15, 1, "Let’s explore"},
 		{"/practice?surah=2", 2, 59, "Reveal 2:59"},
 		{"/practice?surah=12&lang=id", 12, 23, "Tampilkan 12:23"},
 	} {
@@ -80,6 +80,34 @@ func TestLearningPagesRenderCanonicalVerses(t *testing.T) {
 			}
 			if strings.Contains(body, "ZgotmplZ") {
 				t.Fatal("unsafe or invalid template URL")
+			}
+		})
+	}
+}
+
+func TestPracticeQuizLocalizedAndCanonical(t *testing.T) {
+	s := newLearningTestServer(t)
+	for _, tc := range []struct{ lang, start, result string }{
+		{"en", "Start practice", "PRACTICE COMPLETE"},
+		{"id", "Mulai latihan", "LATIHAN SELESAI"},
+	} {
+		t.Run(tc.lang, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			s.handlePractice(w, httptest.NewRequest(http.MethodGet, "/practice?lang="+tc.lang, nil))
+			body := w.Body.String()
+			if w.Code != http.StatusOK {
+				t.Fatalf("status %d", w.Code)
+			}
+			for _, want := range []string{tc.start, tc.result, `data-quiz`, `data-ref1="15:1"`, `data-ref2="27:1"`, `data-ref1="2:58"`, `data-ref2="7:161"`} {
+				if !strings.Contains(body, want) {
+					t.Errorf("missing %q", want)
+				}
+			}
+			for _, ref := range [][2]int{{15, 1}, {27, 1}, {2, 58}, {7, 161}, {2, 59}, {7, 162}} {
+				ayah, ok := s.quran.Get(ref[0], ref[1])
+				if !ok || !strings.Contains(body, ayah.TextAR) {
+					t.Errorf("canonical verse %v missing", ref)
+				}
 			}
 		})
 	}
