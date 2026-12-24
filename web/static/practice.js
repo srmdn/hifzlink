@@ -21,3 +21,74 @@
     summary.focus();
   });
 })();
+
+(() => {
+  const quiz = document.querySelector('[data-quiz]');
+  if (!quiz) return;
+  const id = quiz.lang === 'id';
+  const copy = id ? {
+    question: 'Soal', correct: 'Tepat! Yuk, lanjut.', wrong: 'Belum tepat, tidak apa-apa. Jawaban yang benar:',
+    score: (n, total) => `${n} dari ${total} jawaban tepat. Setiap latihan membantu hafalanmu.`,
+    right: 'Tepat', retry: 'Perlu diulang', compare: 'Bandingkan ayat',
+  } : {
+    question: 'Question', correct: 'Correct! Let’s keep going.', wrong: 'Not quite, and that’s okay. The correct answer is:',
+    score: (n, total) => `${n} of ${total} answers correct. Every practice helps your recall.`,
+    right: 'Correct', retry: 'Review again', compare: 'Compare verses',
+  };
+  const pairs = Array.from(quiz.querySelectorAll('[data-pair]'), el => ({
+    refs: [el.dataset.ref1, el.dataset.ref2], url: el.dataset.url,
+    verses: Array.from(el.querySelectorAll('span'), verse => verse.textContent),
+  }));
+  if (!pairs.length) return;
+  quiz.querySelector('[data-start]').hidden = false;
+  const intro = quiz.querySelector('[data-intro]');
+  const round = quiz.querySelector('[data-round]');
+  const results = quiz.querySelector('[data-results]');
+  const options = quiz.querySelector('[data-options]');
+  const feedback = quiz.querySelector('[data-feedback]');
+  const next = quiz.querySelector('[data-next]');
+  let index = 0, answers = [];
+  function showRound() {
+    intro.hidden = true; results.hidden = true; round.hidden = false;
+    feedback.hidden = true; feedback.textContent = ''; next.hidden = true;
+    const pair = pairs[index], target = index % 2;
+    quiz.querySelector('[data-count]').textContent = `${copy.question} ${index + 1} / ${pairs.length}`;
+    quiz.querySelector('[data-progress]').style.width = `${(index + 1) / pairs.length * 100}%`;
+    quiz.querySelector('[data-ref]').textContent = pair.refs[target];
+    options.replaceChildren();
+    pair.verses.forEach((verse, choice) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'quiz-option';
+      const label = document.createElement('span'); label.className = 'quiz-option-label'; label.textContent = choice ? 'B' : 'A';
+      const text = document.createElement('span'); text.className = 'quiz-arabic'; text.lang = 'ar'; text.dir = 'rtl'; text.textContent = verse;
+      button.append(label, text);
+      button.addEventListener('click', () => {
+        const correct = choice === target; answers.push(correct);
+        Array.from(options.children).forEach((item, i) => {
+          item.disabled = true;
+          if (i === target) { item.classList.add('is-correct'); const ref = document.createElement('span'); ref.className = 'quiz-option-ref'; ref.textContent = `✓ ${pair.refs[target]}`; item.append(ref); }
+          if (!correct && i === choice) item.classList.add('is-incorrect');
+        });
+        feedback.classList.toggle('is-incorrect', !correct);
+        feedback.textContent = correct ? copy.correct : `${copy.wrong} ${pair.refs[target]}.`;
+        feedback.hidden = false; next.hidden = false; next.focus();
+      });
+      options.append(button);
+    });
+  }
+  function showResults() {
+    round.hidden = true; results.hidden = false;
+    quiz.querySelector('[data-score]').textContent = copy.score(answers.filter(Boolean).length, pairs.length);
+    const review = quiz.querySelector('[data-review]'); review.replaceChildren();
+    pairs.forEach((pair, i) => {
+      const item = document.createElement('div'); item.className = 'quiz-review-item';
+      const info = document.createElement('span'); info.textContent = `${pair.refs[0]} ↔ ${pair.refs[1]} · ${answers[i] ? copy.right : copy.retry}`;
+      const link = document.createElement('a'); link.href = pair.url; link.textContent = copy.compare;
+      item.append(info, link); review.append(item);
+    });
+    quiz.querySelector('[data-restart]').focus();
+  }
+  quiz.querySelector('[data-start]').addEventListener('click', () => { index = 0; answers = []; showRound(); });
+  next.addEventListener('click', () => { index++; if (index < pairs.length) showRound(); else showResults(); });
+  quiz.querySelector('[data-restart]').addEventListener('click', () => { index = 0; answers = []; showRound(); });
+})();
