@@ -218,16 +218,6 @@ func (s *server) handleMethodology(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-// practicePairs uses existing editorial comparisons and the canonical Quran store.
-func (s *server) practicePairs(lang string) []featuredPairView {
-	var pairs []featuredPairView
-	if pair := s.heroPair(lang); pair != nil {
-		pairs = append(pairs, *pair)
-	}
-	pairs = append(pairs, s.featuredPairs(lang)...)
-	return pairs
-}
-
 func (s *server) handlePractice(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", "GET")
@@ -238,7 +228,7 @@ func (s *server) handlePractice(w http.ResponseWriter, r *http.Request) {
 	if pageLang(r) == "id" {
 		title = "Latihan — hifzlink"
 	}
-	data := map[string]any{"Title": title, "PracticePairs": s.practicePairs(pageLang(r))}
+	data := map[string]any{"Title": title}
 	if value := r.URL.Query().Get("surah"); value != "" {
 		surah, err := strconv.Atoi(value)
 		if err != nil {
@@ -255,6 +245,33 @@ func (s *server) handlePractice(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		data["Continuation"] = view
+	} else {
+		scope := r.URL.Query().Get("scope")
+		filter, ok := parseQuizScope(scope)
+		if !ok {
+			http.Error(w, "unsupported quiz scope", http.StatusBadRequest)
+			return
+		}
+		surahs := make(map[int]string)
+		var juz []int
+		for n := 1; n <= 30; n++ {
+			juz = append(juz, n)
+		}
+		data["QuizJuz"] = juz
+		for n := 1; n <= 114; n++ {
+			surahs[n] = s.quran.SurahName(n)
+		}
+		data["QuizSurahs"] = surahs
+		data["QuizScope"] = scope
+		if scope != "" {
+			w.Header().Set("Cache-Control", "no-store")
+			rows, err := s.db.All()
+			if err != nil {
+				internalError(w, r, err)
+				return
+			}
+			data["PracticePairs"] = s.practicePairs(rows, filter, pageLang(r))
+		}
 	}
 	s.render(w, "practice.html", s.learningData(r, data))
 }

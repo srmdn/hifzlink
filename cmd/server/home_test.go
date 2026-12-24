@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/srmdn/hifzlink/internal/db"
 	"github.com/srmdn/hifzlink/internal/search"
 	webassets "github.com/srmdn/hifzlink/web"
 )
@@ -87,23 +88,31 @@ func TestLearningPagesRenderCanonicalVerses(t *testing.T) {
 
 func TestPracticeQuizLocalizedAndCanonical(t *testing.T) {
 	s := newLearningTestServer(t)
+	for _, row := range []db.Relation{
+		{Ayah1Surah: 2, Ayah1Ayah: 58, Ayah2Surah: 7, Ayah2Ayah: 161},
+		{Ayah1Surah: 2, Ayah1Ayah: 59, Ayah2Surah: 7, Ayah2Ayah: 162},
+	} {
+		if _, err := s.db.Add(row); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, tc := range []struct{ lang, start, result string }{
 		{"en", "Start practice", "PRACTICE COMPLETE"},
 		{"id", "Mulai latihan", "LATIHAN SELESAI"},
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
 			w := httptest.NewRecorder()
-			s.handlePractice(w, httptest.NewRequest(http.MethodGet, "/practice?lang="+tc.lang, nil))
+			s.handlePractice(w, httptest.NewRequest(http.MethodGet, "/practice?scope=surah-7&lang="+tc.lang, nil))
 			body := w.Body.String()
 			if w.Code != http.StatusOK {
 				t.Fatalf("status %d", w.Code)
 			}
-			for _, want := range []string{tc.start, tc.result, `data-quiz`, `data-ref1="15:1"`, `data-ref2="27:1"`, `data-ref1="2:58"`, `data-ref2="7:161"`} {
+			for _, want := range []string{tc.start, tc.result, `data-quiz`, `data-retry`, `data-ref1="7:161"`, `data-ref2="2:58"`, `data-ref1="7:162"`, `data-ref2="2:59"`, `ayah1=2:58&amp;ayah2=7:161&amp;lang=` + tc.lang} {
 				if !strings.Contains(body, want) {
 					t.Errorf("missing %q", want)
 				}
 			}
-			for _, ref := range [][2]int{{15, 1}, {27, 1}, {2, 58}, {7, 161}, {2, 59}, {7, 162}} {
+			for _, ref := range [][2]int{{2, 58}, {7, 161}, {2, 59}, {7, 162}} {
 				ayah, ok := s.quran.Get(ref[0], ref[1])
 				if !ok || !strings.Contains(body, ayah.TextAR) {
 					t.Errorf("canonical verse %v missing", ref)
