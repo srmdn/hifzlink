@@ -218,13 +218,27 @@ func (s *server) handleMethodology(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
+// practicePairs uses existing editorial comparisons and the canonical Quran store.
+func (s *server) practicePairs(lang string) []featuredPairView {
+	var pairs []featuredPairView
+	if pair := s.heroPair(lang); pair != nil {
+		pairs = append(pairs, *pair)
+	}
+	pairs = append(pairs, s.featuredPairs(lang)...)
+	return pairs
+}
+
 func (s *server) handlePractice(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", "GET")
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	data := map[string]any{"Title": "Practice — hifzlink"}
+	title := "Practice — hifzlink"
+	if pageLang(r) == "id" {
+		title = "Latihan — hifzlink"
+	}
+	data := map[string]any{"Title": title, "PracticePairs": s.practicePairs(pageLang(r))}
 	if value := r.URL.Query().Get("surah"); value != "" {
 		surah, err := strconv.Atoi(value)
 		if err != nil {
