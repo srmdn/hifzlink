@@ -26,12 +26,11 @@
   const quiz = document.querySelector('[data-quiz]');
   if (!quiz) return;
   const id = quiz.lang === 'id';
-  const pairs = Array.from(quiz.querySelectorAll('[data-pair]'), el => ({
-    refs: [el.dataset.ref1, el.dataset.ref2], url: el.dataset.url,
-    verses: Array.from(el.querySelectorAll('span'), verse => ({ text: verse.textContent, name: verse.dataset.name })),
+  const pairs = JSON.parse(quiz.querySelector('[data-quiz-data]').dataset.bank || '[]').map(refs => ({
+    refs, url: `/compare?${new URLSearchParams({ayah1: refs[0], ayah2: refs[1], lang: id ? 'id' : 'en'})}`,
   }));
   const promptCounts = new Map();
-  pairs.forEach(pair => promptCounts.set(pair.refs[0], (promptCounts.get(pair.refs[0]) || 0) + 1));
+  pairs.forEach(pair => pair.refs.forEach(ref => promptCounts.set(ref, (promptCounts.get(ref) || 0) + 1)));
   const filter = quiz.querySelector('[data-filter]');
   filter.hidden = false;
   if (!quiz.dataset.scope) return;
@@ -58,19 +57,39 @@
     text.lang = 'ar'; text.dir = 'rtl'; text.textContent = pair.verses[i].text;
     el.append(ref, text); return el;
   }
-  function showRound() {
+  async function showRound() {
     if (!queue.length) return showResults();
-    roundToken++;
+    const token = ++roundToken, pair = queue[0];
     intro.hidden = true; results.hidden = true; round.hidden = false;
-    assess.hidden = true; reveal.hidden = false;
+    assess.hidden = true; reveal.hidden = true;
     quiz.querySelector('[data-highlight-status]').textContent = '';
     quiz.querySelector('[data-count]').textContent = id ? `${history.length} dinilai` : `${history.length} assessed`;
-    options.replaceChildren(card(queue[0], 0));
+    options.replaceChildren();
     const hint = quiz.querySelector('[data-target-hint]');
-    hint.hidden = promptCounts.get(queue[0].refs[0]) < 2;
-    hint.textContent = hint.hidden ? '' : `${id ? 'Ingat ayat pembanding' : 'Recall the similar verse'}: ${queue[0].verses[1].name} · ${queue[0].refs[1]}`;
-    quiz.querySelector('[data-compare]').href = queue[0].url;
+    const status = quiz.querySelector('[data-load-status]'), loadRetry = quiz.querySelector('[data-load-retry]');
+    hint.hidden = true; loadRetry.hidden = true;
+    status.textContent = id ? 'Memuat ayat…' : 'Loading verses…';
     round.querySelector('h2').focus();
+    try {
+      if (!pair.verses) {
+        const responses = await Promise.all(pair.refs.map(ref => fetch(`/api/ayah/${ref.replace(':', '/')}?lang=${id ? 'id' : 'en'}`)));
+        if (responses.some(response => !response.ok)) throw new Error('verse unavailable');
+        const verses = await Promise.all(responses.map(response => response.json()));
+        if (verses.some(verse => typeof verse.text !== 'string' || typeof verse.surah_name !== 'string')) throw new Error('invalid verse');
+        pair.verses = verses.map(verse => ({text: verse.text, name: verse.surah_name}));
+      }
+      if (token !== roundToken || queue[0] !== pair) return;
+      status.textContent = '';
+      options.replaceChildren(card(pair, 0));
+      hint.hidden = promptCounts.get(pair.refs[0]) < 2;
+      hint.textContent = hint.hidden ? '' : `${id ? 'Ingat ayat pembanding' : 'Recall the similar verse'}: ${pair.verses[1].name} · ${pair.refs[1]}`;
+      quiz.querySelector('[data-compare]').href = pair.url;
+      reveal.hidden = false;
+    } catch (_) {
+      if (token !== roundToken || queue[0] !== pair) return;
+      status.textContent = id ? 'Ayat belum dapat dimuat. Coba lagi.' : 'The verses could not be loaded. Try again.';
+      loadRetry.hidden = false;
+    }
   }
   function markWords(element, indices) {
     const marked = new Set(indices || []);
@@ -136,6 +155,7 @@
     quiz.querySelector('[data-score]').focus();
   }
   quiz.querySelector('[data-finish]').addEventListener('click', showResults);
+  quiz.querySelector('[data-load-retry]').addEventListener('click', showRound);
   retry.addEventListener('click', () => { queue = [...needsReview]; autoRequeued = new Set(); showRound(); });
   quiz.querySelector('[data-restart]').addEventListener('click', () => filter.requestSubmit());
   const compare = quiz.querySelector('[data-compare]'); compare.target = '_blank'; compare.rel = 'noopener';

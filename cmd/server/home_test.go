@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"html"
 	"html/template"
 	"io/fs"
 	"net/http"
@@ -107,16 +109,34 @@ func TestPracticeQuizLocalizedAndCanonical(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("status %d", w.Code)
 			}
-			for _, want := range []string{tc.start, tc.result, `data-quiz`, `data-retry`, `data-ref1="7:161"`, `data-ref2="2:58"`, `data-ref1="7:162"`, `data-ref2="2:59"`, `ayah1=2:58&amp;ayah2=7:161&amp;lang=` + tc.lang} {
+			for _, want := range []string{tc.start, tc.result, `data-quiz`, `data-retry`, `data-bank=`} {
 				if !strings.Contains(body, want) {
 					t.Errorf("missing %q", want)
 				}
 			}
 			for _, ref := range [][2]int{{2, 58}, {7, 161}, {2, 59}, {7, 162}} {
 				ayah, ok := s.quran.Get(ref[0], ref[1])
-				if !ok || !strings.Contains(body, ayah.TextAR) {
-					t.Errorf("canonical verse %v missing", ref)
+				if !ok || strings.Contains(body, ayah.TextAR) {
+					t.Errorf("verse %v should load on demand", ref)
 				}
+			}
+			bank := strings.SplitN(body, `data-bank="`, 2)
+			if len(bank) != 2 {
+				t.Fatal("practice bank missing")
+			}
+			var refs [][2]string
+			if err := json.Unmarshal([]byte(html.UnescapeString(strings.SplitN(bank[1], `"`, 2)[0])), &refs); err != nil {
+				t.Fatal(err)
+			}
+			if len(refs) != 2 {
+				t.Fatalf("expected 2 pairs, got %d", len(refs))
+			}
+			seen := map[[2]string]bool{}
+			for _, ref := range refs {
+				seen[ref] = true
+			}
+			if !seen[[2]string{"7:161", "2:58"}] || !seen[[2]string{"7:162", "2:59"}] {
+				t.Fatalf("unexpected bank: %v", refs)
 			}
 		})
 	}
