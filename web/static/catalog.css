@@ -82,7 +82,7 @@
 .catalog-detail-nav a:hover { color: var(--color-accent); }
 .catalog-detail-content .sp-layout { display: block; }
 .catalog-detail-content .sp-sidebar { position: static; width: auto; border: 0; background: none; }
-.catalog-detail-content .sp-sidebar-inner { padding: 0; }
+.catalog-detail-content .sp-sidebar-inner { padding: 0; background: transparent; border: 0; box-shadow: none; }
 .catalog-detail-content .sp-num,.catalog-detail-content .sp-meta-list,.catalog-detail-content .sp-nav { display: none; }
 .catalog-detail-content .sp-name { margin: 0; font-family: var(--learning-serif); font-size: clamp(38px,5vw,58px); font-weight: 400; }
 .catalog-detail-content .sp-arabic { margin: 18px 0 0; font-size: 28px; }
