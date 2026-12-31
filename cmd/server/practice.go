@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"math/rand/v2"
+	"net/http"
 	"strconv"
 	"strings"
 	"unicode"
@@ -46,7 +48,7 @@ func quizLetters(text string) string {
 	}, text)
 }
 
-// The first verse is the prompt. The browser shuffles answer positions independently.
+// The first verse is the prompt for self-assessed recall.
 func (s *server) practicePairs(rows []db.Relation, scope quizScope, lang string) []featuredPairView {
 	var bank []featuredPairView
 	seen := make(map[[2]string]bool)
@@ -77,39 +79,24 @@ func (s *server) practicePairs(rows []db.Relation, scope quizScope, lang string)
 		bank = append(bank, featuredPairView{Ref1: left, Ref2: right, Ayah1: a, Ayah2: b, URL: url})
 	}
 	rand.Shuffle(len(bank), func(i, j int) { bank[i], bank[j] = bank[j], bank[i] })
-	var session []featuredPairView
-	for _, pair := range bank {
-		if assignPrompt(&session, pair, scope, map[string]bool{}) && len(session) == 5 {
-			break
-		}
-	}
-	return session
+	return bank
 }
 
-// If a reference is taken, try moving its question to the opposite side.
-// This keeps small banks usable even when several pairs share a verse.
-func assignPrompt(session *[]featuredPairView, pair featuredPairView, scope quizScope, tried map[string]bool) bool {
-	for range 2 {
-		if scope.includes(pair.Ayah1) && !tried[pair.Ref1] {
-			tried[pair.Ref1] = true
-			occupied := -1
-			for i, p := range *session {
-				if p.Ref1 == pair.Ref1 {
-					occupied = i
-					break
-				}
-			}
-			if occupied < 0 {
-				*session = append(*session, pair)
-				return true
-			}
-			if assignPrompt(session, (*session)[occupied], scope, tried) {
-				(*session)[occupied] = pair
-				return true
-			}
-		}
-		pair.Ref1, pair.Ref2 = pair.Ref2, pair.Ref1
-		pair.Ayah1, pair.Ayah2 = pair.Ayah2, pair.Ayah1
+func (s *server) handlePracticeDifferences(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.Header().Set("Allow", http.MethodGet)
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
-	return false
+	s1, a1, err1 := relations.ParseAyahRef(r.URL.Query().Get("ayah1"))
+	s2, a2, err2 := relations.ParseAyahRef(r.URL.Query().Get("ayah2"))
+	v1, ok1 := s.quran.Get(s1, a1)
+	v2, ok2 := s.quran.Get(s2, a2)
+	if err1 != nil || err2 != nil || !ok1 || !ok2 {
+		http.Error(w, "invalid verse reference", http.StatusBadRequest)
+		return
+	}
+	i1, i2 := suggestedHighlightIndices(v1.TextAR, v2.TextAR)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	json.NewEncoder(w).Encode(HighlightData{Ayah1: i1, Ayah2: i2})
 }

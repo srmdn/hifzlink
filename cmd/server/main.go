@@ -311,6 +311,7 @@ func main() {
 	mux.HandleFunc("/api/ayah/", s.handleAPIAyah)
 	mux.HandleFunc("/api/translations", s.handleAPITranslations)
 	mux.HandleFunc("/api/relations", s.handleAPIRelations)
+	mux.HandleFunc("/api/practice/differences", s.handlePracticeDifferences)
 	mux.HandleFunc("/api/reader-state", s.handleReaderState)
 	mux.HandleFunc("/api/words/", s.handleAPIWords)
 	mux.HandleFunc("/api/surah/", s.handleAPISurah)
