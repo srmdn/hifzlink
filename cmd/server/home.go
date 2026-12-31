@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -270,7 +271,18 @@ func (s *server) handlePractice(w http.ResponseWriter, r *http.Request) {
 				internalError(w, r, err)
 				return
 			}
-			data["PracticePairs"] = s.practicePairs(rows, filter, pageLang(r))
+			pairs := s.practicePairs(rows, filter, pageLang(r))
+			data["PracticePairs"] = pairs
+			refs := make([][2]string, 0, len(pairs))
+			for _, pair := range pairs {
+				refs = append(refs, [2]string{pair.Ref1, pair.Ref2})
+			}
+			encoded, err := json.Marshal(refs)
+			if err != nil {
+				internalError(w, r, err)
+				return
+			}
+			data["PracticeBankJSON"] = string(encoded)
 		}
 	}
 	s.render(w, "practice.html", s.learningData(r, data))

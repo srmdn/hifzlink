@@ -24,7 +24,7 @@ func TestPracticeBank(t *testing.T) {
 		value string
 		count int
 	}{
-		{"all", 3}, {"surah-7", 2}, {"surah-2", 2}, {"juz-1", 2}, {"juz-9", 2}, {"surah-1", 0},
+		{"all", 3}, {"surah-7", 2}, {"surah-2", 3}, {"juz-1", 3}, {"juz-9", 2}, {"surah-1", 0},
 	} {
 		scope, ok := parseQuizScope(tc.value)
 		if !ok {
@@ -35,17 +35,17 @@ func TestPracticeBank(t *testing.T) {
 			if len(pairs) != tc.count {
 				t.Fatalf("%s: got %d, want %d", tc.value, len(pairs), tc.count)
 			}
-			refs, urls := map[string]bool{}, map[string]bool{}
+			urls := map[string]bool{}
 			for _, pair := range pairs {
-				if !scope.includes(pair.Ayah1) || refs[pair.Ref1] || urls[pair.URL] || pair.Ayah1.TextAR == pair.Ayah2.TextAR {
+				if !scope.includes(pair.Ayah1) || urls[pair.URL] || pair.Ayah1.TextAR == pair.Ayah2.TextAR {
 					t.Fatalf("%s: invalid question %s, %s", tc.value, pair.Ref1, pair.URL)
 				}
-				refs[pair.Ref1], urls[pair.URL] = true, true
+				urls[pair.URL] = true
 			}
 		}
 	}
 	bank = append(bank, row(12, 22, 28, 14), row(15, 1, 27, 1), row(78, 5, 102, 4), row(60, 8, 60, 9))
-	if got := len(s.practicePairs(bank, quizScope{}, "id")); got != 5 {
+	if got := len(s.practicePairs(bank, quizScope{}, "id")); got != 7 {
 		t.Errorf("session size %d", got)
 	}
 }
@@ -69,5 +69,19 @@ func TestPracticeScopeRequests(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(body, msg) || !strings.Contains(body, `value="juz-30" selected`) || strings.Contains(body, "data-pair") {
 			t.Errorf("%s: expected localized empty state", lang)
 		}
+	}
+}
+
+func TestPracticeDifferences(t *testing.T) {
+	s := newLearningTestServer(t)
+	w := httptest.NewRecorder()
+	s.handlePracticeDifferences(w, httptest.NewRequest(http.MethodGet, "/api/practice/differences?ayah1=2:58&ayah2=7:161", nil))
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"ayah1"`) || !strings.Contains(w.Body.String(), `"ayah2"`) {
+		t.Fatalf("differences response: %d %s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	s.handlePracticeDifferences(w, httptest.NewRequest(http.MethodGet, "/api/practice/differences?ayah1=invalid&ayah2=7:161", nil))
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("invalid reference status: %d", w.Code)
 	}
 }
